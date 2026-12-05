@@ -7,8 +7,17 @@ No calcula nada: el análisis vive en `@wefaber/slop` (kit), que escribe el repo
 
 ```bash
 wefaber-slop . --report out     # en el repo que querés mirar
-bun dev                         # acá, y arrastrás out/slop-report.json
+bun dev                         # acá, y pegás la URL o arrastrás out/slop-report.json
 ```
+
+## De dónde lee el reporte
+
+- **Una URL**: `https://jobit.uy/slop-report.json`, `jobit.uy/slop-report.json` (asume https) o `/out/slop-report.json`
+  (relativa a la página). Sólo `http`/`https`; un `file://` se arrastra, no se abre por URL.
+- **Un archivo**: arrastrado o elegido.
+- **`?report=<url>`**: la URL queda en la barra, así un reporte publicado se comparte como link y se puede abrir
+  desde CI o desde un comentario de PR.
+- Si el dominio es otro, su servidor tiene que mandar CORS (`Access-Control-Allow-Origin`).
 
 ## Contrato
 

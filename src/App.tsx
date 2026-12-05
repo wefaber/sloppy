@@ -1,47 +1,86 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Moon, Sun } from 'lucide-react'
 import { Button } from '@wefaber/ui'
-import { Dropzone } from '@/components/Dropzone'
 import { ReportView } from '@/components/ReportView'
+import { SourcePanel } from '@/components/SourcePanel'
 import { parsePack, type SlopFixPack } from '@/lib/pack'
+import { resolveReportUrl, searchFor, urlFromSearch } from '@/lib/source'
 
 const THEME_KEY = 'slop-report:theme'
+const URL_KEY = 'slop-report:url'
+const LOAD_TIMEOUT = 15_000
 
 const readError = (error: unknown) =>
-  error instanceof Error ? error.message : 'No se pudo leer el archivo.'
+  error instanceof TypeError
+    ? 'No se pudo leer: revisá la URL, que el archivo exista y que el servidor permita CORS.'
+    : error instanceof Error
+      ? error.message
+      : 'No se pudo leer el archivo.'
 
 export default function App() {
   const [pack, setPack] = useState<SlopFixPack | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [from, setFrom] = useState('')
   const [light, setLight] = useState(
     () => globalThis.localStorage?.getItem(THEME_KEY) === 'light',
   )
+  const started = useRef(false)
 
   useEffect(() => {
     document.documentElement.dataset.theme = light ? 'light' : 'dark'
     globalThis.localStorage?.setItem(THEME_KEY, light ? 'light' : 'dark')
   }, [light])
 
+  const load = useCallback(async (raw: string) => {
+    setBusy(true)
+    setError(null)
+    try {
+      const url = resolveReportUrl(
+        raw,
+        globalThis.location?.origin ?? 'http://localhost',
+      )
+      const response = await fetch(url, {
+        signal: AbortSignal.timeout(LOAD_TIMEOUT),
+        cache: 'no-store',
+      })
+      if (!response.ok)
+        throw new Error(`El servidor respondió ${response.status}.`)
+      setPack(parsePack(await response.json()))
+      setFrom(url)
+      globalThis.localStorage?.setItem(URL_KEY, url)
+      globalThis.history?.replaceState(null, '', searchFor(url))
+    } catch (cause) {
+      setError(readError(cause))
+      setPack(null)
+    } finally {
+      setBusy(false)
+    }
+  }, [])
+
   const open = useCallback(async (file: File) => {
     try {
       setPack(parsePack(JSON.parse(await file.text())))
+      setFrom(file.name)
       setError(null)
+      globalThis.history?.replaceState(
+        null,
+        '',
+        globalThis.location?.pathname ?? '/',
+      )
     } catch (cause) {
       setError(readError(cause))
     }
   }, [])
 
-  const sample = useCallback(async () => {
-    try {
-      const response = await fetch('sample-slop-report.json')
-      if (!response.ok)
-        throw new Error(`No se pudo cargar el ejemplo (${response.status}).`)
-      setPack(parsePack(await response.json()))
-      setError(null)
-    } catch (cause) {
-      setError(readError(cause))
-    }
-  }, [])
+  const sample = useCallback(() => load('sample-slop-report.json'), [load])
+
+  useEffect(() => {
+    if (started.current) return
+    started.current = true
+    const fromQuery = urlFromSearch(globalThis.location?.search ?? '')
+    if (fromQuery) void load(fromQuery)
+  }, [load])
 
   return (
     <main className="mx-auto grid max-w-[1180px] gap-gutter p-4 sm:p-6">
@@ -55,7 +94,18 @@ export default function App() {
         </div>
         <div className="flex items-center gap-2">
           {pack ? (
-            <Button onClick={() => setPack(null)}>Cerrar reporte</Button>
+            <Button
+              onClick={() => {
+                setPack(null)
+                globalThis.history?.replaceState(
+                  null,
+                  '',
+                  globalThis.location?.pathname ?? '/',
+                )
+              }}
+            >
+              Cerrar reporte
+            </Button>
           ) : null}
           <Button
             variant="ghost"
@@ -73,9 +123,18 @@ export default function App() {
       </header>
 
       {pack ? (
-        <ReportView pack={pack} />
+        <>
+          <p className="-mt-2 text-meta break-all text-muted">{from}</p>
+          <ReportView pack={pack} />
+        </>
       ) : (
-        <Dropzone onFile={open} onSample={sample} error={error} />
+        <SourcePanel
+          onFile={open}
+          onUrl={load}
+          onSample={sample}
+          error={error}
+          busy={busy}
+        />
       )}
 
       <footer className="pt-2 text-meta text-muted">

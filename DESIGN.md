@@ -22,8 +22,11 @@ Una sola vista, cuatro tiles:
 
 ## Estados
 
-- **Vacío**: caja punteada que dice qué arrastrar y cómo se genera, con dos acciones (Abrir JSON, Ver ejemplo).
-- **Error de formato**: el mensaje dice qué falta en el archivo; nunca una página a medias.
+- **Vacío**: caja punteada con el campo de URL, el arrastre y dos acciones (Abrir archivo, Ver ejemplo). Debajo del
+  campo, un resumen vivo dice qué falta ("Falta la URL o el archivo."), como en cualquier formulario de la casa.
+- **Leyendo**: el botón de URL dice "Leyendo…" y el formulario queda `aria-busy`.
+- **Error**: en rojo bajo el campo, con la causa y la acción (URL que no existe, sin CORS, JSON de otro formato).
+  El campo queda `aria-invalid`; nunca una página a medias.
 
 ## Accesibilidad
 
