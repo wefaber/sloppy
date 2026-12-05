@@ -29,14 +29,17 @@ export function SourcePanel({
     <EmptyState className={`grid gap-4 ${over ? 'border-accent' : ''}`}>
       <div className="grid gap-1">
         <p className="text-body-lg text-text">
-          Pegá la URL del reporte o arrastrá el archivo.
+          Pegá la URL de una página y la analiza.
         </p>
         <p className="text-body">
-          Se genera con{' '}
+          <code className="font-mono text-body">wefaber.net</code> lee el HTML y
+          el CSS que sirve. Si la URL termina en{' '}
+          <code className="font-mono text-body">.json</code>, lee ese reporte
+          tal cual (se genera con{' '}
           <code className="font-mono text-body">
             wefaber-slop . --report out
           </code>
-          . Si el dominio es otro, su servidor tiene que permitir CORS.
+          ).
         </p>
       </div>
 
@@ -47,13 +50,13 @@ export function SourcePanel({
       >
         <div className="grid min-w-0 flex-1 gap-1">
           <label htmlFor="report-url" className="text-meta text-muted">
-            URL del slop-report.json
+            URL de la página o del reporte
           </label>
           <Field
             id="report-url"
             value={url}
             onChange={(event) => setUrl(event.target.value)}
-            placeholder="https://jobit.uy/slop-report.json"
+            placeholder="wefaber.net"
             invalid={Boolean(error)}
             autoComplete="off"
             spellCheck={false}
@@ -61,7 +64,7 @@ export function SourcePanel({
         </div>
         <Button type="submit" variant="primary" disabled={busy}>
           <Link2 size={16} aria-hidden="true" />
-          {busy ? 'Leyendo…' : 'Leer URL'}
+          {busy ? 'Analizando…' : 'Analizar'}
         </Button>
         <Button onClick={() => input.current?.click()}>
           <Upload size={16} aria-hidden="true" />
@@ -78,7 +81,7 @@ export function SourcePanel({
         ) : (
           <p className="text-meta text-muted">
             {url.trim()
-              ? 'Enter para leer la URL.'
+              ? 'Enter para analizar la URL.'
               : 'Falta la URL o el archivo.'}
           </p>
         )}

@@ -4,11 +4,17 @@ import { Button } from '@wefaber/ui'
 import { ReportView } from '@/components/ReportView'
 import { SourcePanel } from '@/components/SourcePanel'
 import { parsePack, type SlopFixPack } from '@/lib/pack'
-import { resolveReportUrl, searchFor, urlFromSearch } from '@/lib/source'
+import {
+  isPackUrl,
+  resolveReportUrl,
+  searchFor,
+  urlFromSearch,
+} from '@/lib/source'
 
 const THEME_KEY = 'slop-report:theme'
 const URL_KEY = 'slop-report:url'
 const LOAD_TIMEOUT = 15_000
+const ANALYZE_TIMEOUT = 60_000
 
 const readError = (error: unknown) =>
   error instanceof TypeError
@@ -16,6 +22,15 @@ const readError = (error: unknown) =>
     : error instanceof Error
       ? error.message
       : 'No se pudo leer el archivo.'
+
+const serverError = async (response: Response) => {
+  try {
+    const body = (await response.json()) as { error?: string }
+    return body.error ?? `El análisis falló (${response.status}).`
+  } catch {
+    return `El análisis falló (${response.status}).`
+  }
+}
 
 export default function App() {
   const [pack, setPack] = useState<SlopFixPack | null>(null)
@@ -32,7 +47,8 @@ export default function App() {
     globalThis.localStorage?.setItem(THEME_KEY, light ? 'light' : 'dark')
   }, [light])
 
-  const load = useCallback(async (raw: string) => {
+  /** A URL on the page: a report to read, or a site to analyze. */
+  const open = useCallback(async (raw: string) => {
     setBusy(true)
     setError(null)
     try {
@@ -40,13 +56,22 @@ export default function App() {
         raw,
         globalThis.location?.origin ?? 'http://localhost',
       )
-      const response = await fetch(url, {
-        signal: AbortSignal.timeout(LOAD_TIMEOUT),
-        cache: 'no-store',
-      })
-      if (!response.ok)
-        throw new Error(`El servidor respondió ${response.status}.`)
-      setPack(parsePack(await response.json()))
+      if (isPackUrl(url)) {
+        const response = await fetch(url, {
+          signal: AbortSignal.timeout(LOAD_TIMEOUT),
+          cache: 'no-store',
+        })
+        if (!response.ok)
+          throw new Error(`El servidor respondió ${response.status}.`)
+        setPack(parsePack(await response.json()))
+      } else {
+        const response = await fetch(
+          `/api/analyze?url=${encodeURIComponent(url)}`,
+          { signal: AbortSignal.timeout(ANALYZE_TIMEOUT) },
+        )
+        if (!response.ok) throw new Error(await serverError(response))
+        setPack(parsePack(await response.json()))
+      }
       setFrom(url)
       globalThis.localStorage?.setItem(URL_KEY, url)
       globalThis.history?.replaceState(null, '', searchFor(url))
@@ -58,7 +83,7 @@ export default function App() {
     }
   }, [])
 
-  const open = useCallback(async (file: File) => {
+  const openFile = useCallback(async (file: File) => {
     try {
       setPack(parsePack(JSON.parse(await file.text())))
       setFrom(file.name)
@@ -73,14 +98,14 @@ export default function App() {
     }
   }, [])
 
-  const sample = useCallback(() => load('sample-slop-report.json'), [load])
+  const sample = useCallback(() => open('sample-slop-report.json'), [open])
 
   useEffect(() => {
     if (started.current) return
     started.current = true
     const fromQuery = urlFromSearch(globalThis.location?.search ?? '')
-    if (fromQuery) void load(fromQuery)
-  }, [load])
+    if (fromQuery) void open(fromQuery)
+  }, [open])
 
   return (
     <main className="mx-auto grid max-w-[1180px] gap-gutter p-4 sm:p-6">
@@ -88,7 +113,7 @@ export default function App() {
         <div>
           <h1 className="text-h1 font-semibold">AI slop</h1>
           <p className="text-body text-muted">
-            Dónde el build se parece a todos los demás, y la línea que lo
+            Analiza una página o lee un reporte, y muestra la línea que lo
             dispara.
           </p>
         </div>
@@ -129,8 +154,8 @@ export default function App() {
         </>
       ) : (
         <SourcePanel
-          onFile={open}
-          onUrl={load}
+          onFile={openFile}
+          onUrl={open}
           onSample={sample}
           error={error}
           busy={busy}
@@ -138,9 +163,9 @@ export default function App() {
       )}
 
       <footer className="pt-2 text-meta text-muted">
-        El reporte se genera con{' '}
-        <code className="font-mono">wefaber-slop . --report out</code> y este
-        proyecto no lo calcula: lo lee.
+        El análisis corre en este proceso con{' '}
+        <code className="font-mono">@wefaber/slop</code>: una página se lee como
+        la sirve el servidor, un reporte se lee como lo escribió el build.
       </footer>
     </main>
   )

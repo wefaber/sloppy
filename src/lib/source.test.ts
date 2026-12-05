@@ -1,5 +1,10 @@
 import { describe, expect, test } from 'bun:test'
-import { resolveReportUrl, searchFor, urlFromSearch } from './source.ts'
+import {
+  isPackUrl,
+  resolveReportUrl,
+  searchFor,
+  urlFromSearch,
+} from './source.ts'
 
 const origin = 'http://localhost:5177'
 
@@ -39,6 +44,16 @@ describe('resolveReportUrl', () => {
     expect(() => resolveReportUrl('no es una url', origin)).toThrow(
       'No parece una URL',
     )
+  })
+})
+
+describe('isPackUrl', () => {
+  test('a report is read as it is; a page has to be analyzed', () => {
+    expect(isPackUrl('https://jobit.uy/slop-report.json')).toBe(true)
+    expect(isPackUrl('/out/slop-report.json?v=2')).toBe(true)
+    expect(isPackUrl('wefaber.net')).toBe(false)
+    expect(isPackUrl('https://wefaber.net/')).toBe(false)
+    expect(isPackUrl('https://wefaber.net/report.json.html')).toBe(false)
   })
 })
 

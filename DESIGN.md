@@ -3,6 +3,12 @@
 Extiende el estándar de la casa (`handbook/DESIGN.md`, sincronizado en `~/.claude/standards/DESIGN.md`) y no lo
 contradice. Acá sólo lo específico.
 
+## Qué analiza
+
+La misma vista sirve para dos fuentes: una página (HTML + CSS tal como los sirve el server, sin render) y un
+`slop-report.json` ya escrito. En los dos casos la evidencia apunta al archivo y la línea reales (`page.html:71` o
+`src/App.css:365`), nunca a un número sin origen.
+
 ## Tema
 
 `forest` (`@wefaber/tokens/themes/forest.css`), oscuro por defecto y claro con `data-theme="light"` (lo cambia el

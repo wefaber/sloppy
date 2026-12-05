@@ -35,3 +35,7 @@ export const urlFromSearch = (search: string): string =>
 
 export const searchFor = (url: string): string =>
   url ? `?report=${encodeURIComponent(url)}` : ''
+
+/** A pack is read as it is; anything else is a page that has to be analyzed first. */
+export const isPackUrl = (value: string): boolean =>
+  /\.json(?:[?#].*)?$/i.test(value.trim())
