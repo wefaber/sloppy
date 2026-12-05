@@ -1,122 +1,88 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { useCallback, useEffect, useState } from 'react'
+import { Moon, Sun } from 'lucide-react'
+import { Button } from '@wefaber/ui'
+import { Dropzone } from '@/components/Dropzone'
+import { ReportView } from '@/components/ReportView'
+import { parsePack, type SlopFixPack } from '@/lib/pack'
 
-function App() {
-  const [count, setCount] = useState(0)
+const THEME_KEY = 'slop-report:theme'
+
+const readError = (error: unknown) =>
+  error instanceof Error ? error.message : 'No se pudo leer el archivo.'
+
+export default function App() {
+  const [pack, setPack] = useState<SlopFixPack | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [light, setLight] = useState(
+    () => globalThis.localStorage?.getItem(THEME_KEY) === 'light',
+  )
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = light ? 'light' : 'dark'
+    globalThis.localStorage?.setItem(THEME_KEY, light ? 'light' : 'dark')
+  }, [light])
+
+  const open = useCallback(async (file: File) => {
+    try {
+      setPack(parsePack(JSON.parse(await file.text())))
+      setError(null)
+    } catch (cause) {
+      setError(readError(cause))
+    }
+  }, [])
+
+  const sample = useCallback(async () => {
+    try {
+      const response = await fetch('sample-slop-report.json')
+      if (!response.ok)
+        throw new Error(`No se pudo cargar el ejemplo (${response.status}).`)
+      setPack(parsePack(await response.json()))
+      setError(null)
+    } catch (cause) {
+      setError(readError(cause))
+    }
+  }, [])
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
+    <main className="mx-auto grid max-w-[1180px] gap-gutter p-4 sm:p-6">
+      <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
+          <h1 className="text-h1 font-semibold">AI slop</h1>
+          <p className="text-body text-muted">
+            Dónde el build se parece a todos los demás, y la línea que lo
+            dispara.
           </p>
         </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
+        <div className="flex items-center gap-2">
+          {pack ? (
+            <Button onClick={() => setPack(null)}>Cerrar reporte</Button>
+          ) : null}
+          <Button
+            variant="ghost"
+            onClick={() => setLight((value) => !value)}
+            aria-pressed={light}
+          >
+            {light ? (
+              <Moon size={16} aria-hidden="true" />
+            ) : (
+              <Sun size={16} aria-hidden="true" />
+            )}
+            {light ? 'Tema oscuro' : 'Tema claro'}
+          </Button>
         </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
+      </header>
 
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
+      {pack ? (
+        <ReportView pack={pack} />
+      ) : (
+        <Dropzone onFile={open} onSample={sample} error={error} />
+      )}
+
+      <footer className="pt-2 text-meta text-muted">
+        El reporte se genera con{' '}
+        <code className="font-mono">wefaber-slop . --report out</code> y este
+        proyecto no lo calcula: lo lee.
+      </footer>
+    </main>
   )
 }
-
-export default App

@@ -1,0 +1,31 @@
+# slop-report — design
+
+Extiende el estándar de la casa (`handbook/DESIGN.md`, sincronizado en `~/.claude/standards/DESIGN.md`) y no lo
+contradice. Acá sólo lo específico.
+
+## Tema
+
+`forest` (`@wefaber/tokens/themes/forest.css`), oscuro por defecto y claro con `data-theme="light"` (lo cambia el
+botón de tema, guardado en `localStorage`). Es una herramienta, no un producto: se lee sentado frente al código.
+
+## Pantalla única
+
+Una sola vista, cuatro tiles:
+
+1. **Score** — el número y el veredicto, con el anillo que sólo lo representa. Debajo, el repo, los conteos y con qué
+   se verificó.
+2. **Por categoría** — barra y porcentaje de hallazgos por grupo; el orden es por peso, no alfabético.
+3. **Tells** — tabla: tell, severidad, hallazgos con su porcentaje y el fix. La severidad va con palabra, no sólo
+   color.
+4. **Qué lo dispara** — un `details` por tell con la línea exacta marcada y dos de contexto.
+5. **Tarea para un agente** — las reglas que no puede romper, la condición de listo y una tarjeta por hallazgo.
+
+## Estados
+
+- **Vacío**: caja punteada que dice qué arrastrar y cómo se genera, con dos acciones (Abrir JSON, Ver ejemplo).
+- **Error de formato**: el mensaje dice qué falta en el archivo; nunca una página a medias.
+
+## Accesibilidad
+
+Contraste AA con los tokens del tema; severidad con etiqueta además de color; `summary` nativo para la evidencia;
+el botón de copiar anuncia "Copiado" en un `aria-live`; foco visible heredado de `@wefaber/tokens`.
