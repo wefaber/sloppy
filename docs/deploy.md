@@ -10,7 +10,12 @@ check -> build -> /srv/sloppy/<slot> -> sloppy@<slot> sano (socket) -> vhost + n
 
 El slot anterior queda corriendo: `./deploy/deploy.sh --rollback` vuelve sin reconstruir.
 
-## Una sola vez en el VPS (necesita OK de Faku; no está hecho)
+## Una sola vez en el VPS (aplicado el 2026-12-06)
+
+Hecho: usuario `sloppy`, `/srv/sloppy`, unidad, snippet de headers, `/etc/nginx/snippets/sloppy-headers.conf`,
+`/etc/sudoers.d/sloppy-runner`, certificado (vence 2027-03-06, renueva certbot), CNAME `slop` proxied, vhost con
+slot `blue` y `slop.wefaber.net` en `sites.json` de well-known. Pendiente: acceso del runner al repo y el primer deploy
+por el pipeline (ver "Dependencia pendiente"). Los pasos siguen acá para rehacerlo en otro host.
 
 1. **Usuario y carpetas**
    ```bash
