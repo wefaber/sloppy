@@ -68,7 +68,10 @@ Bun.serve({
   async fetch(request) {
     const url = new URL(request.url)
     if (url.pathname === '/api/analyze') {
-      const target = url.searchParams.get('url')?.trim() ?? ''
+      const raw = url.searchParams.get('url')?.trim() ?? ''
+      // `wefaber.net` es lo que escribe una persona: el esquema lo ponemos acá.
+      const target =
+        raw && !/^[a-z][a-z0-9+.-]*:/i.test(raw) ? `https://${raw}` : raw
       if (!target) return json({ error: 'Falta la URL de la página.' }, 400)
       try {
         return json(await analyze(target))
