@@ -107,9 +107,10 @@ export default function App() {
               signal: AbortSignal.timeout(LOAD_TIMEOUT),
               cache: 'no-store',
             })
-          : await fetch(`/api/analyze?url=${encodeURIComponent(url)}`, {
-              signal: AbortSignal.timeout(ANALYZE_TIMEOUT),
-            })
+          : await fetch(
+              `/api/analyze?url=${encodeURIComponent(url)}${fresh ? '&fresh=1' : ''}`,
+              { signal: AbortSignal.timeout(ANALYZE_TIMEOUT) },
+            )
         if (!response.ok)
           throw new Error(
             isPackUrl(url)

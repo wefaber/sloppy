@@ -2,9 +2,28 @@
 // El motor del reporte: lee una URL o un build con @wefaber/slop y devuelve el pack que la página muestra.
 // Dev: Vite proxya /api acá (vite.config.ts). Producción: sirve dist/ y la API desde el mismo proceso.
 import { existsSync } from 'node:fs'
-import { join } from 'node:path'
+import { join, resolve, sep } from 'node:path'
+import {
+  Gate,
+  RateLimiter,
+  SafeError,
+  TtlCache,
+  clientKey,
+  parseTarget,
+  publicError,
+} from './src/server/guard.ts'
 
 const PORT = Number(process.env.PORT ?? 8787)
+// En producción el proceso escucha en un socket unix (SOCKET=/run/wefaber/sloppy-<slot>.sock) y nginx es lo único
+// que lo alcanza; sin SOCKET escucha en loopback (desarrollo).
+const SOCKET = process.env.SOCKET
+
+const ANALYZE_TIMEOUT = 45_000
+const limiter = new RateLimiter(12, 60_000)
+const cache = new TtlCache<unknown>(5 * 60_000)
+const gate = new Gate(4)
+// Un re-chequeo salta la caché, pero no más de uno cada 30 s por página.
+const FRESH_AFTER = 30_000
 const SLOP_DIR =
   process.env.SLOP_DIR ??
   'E:/Proyectos/WeFaber/herramientas/kit/packages/slop/src/index.ts'
@@ -22,7 +41,9 @@ function load(): Promise<SlopModule> {
   loaded ??= (async () => {
     if (process.env.SLOP_DIR === undefined) {
       try {
-        return (await import('@wefaber/slop')) as SlopModule
+        // por nombre en una variable: el paquete llega por `bun add` en el deploy, no es una dependencia del typecheck
+        const name = '@wefaber/slop'
+        return (await import(name)) as SlopModule
       } catch {
         // sigue con el checkout
       }
@@ -38,10 +59,24 @@ function load(): Promise<SlopModule> {
   return loaded
 }
 
-const json = (body: unknown, status = 200) =>
+const HEADERS = {
+  'x-content-type-options': 'nosniff',
+  'referrer-policy': 'no-referrer',
+}
+
+const json = (
+  body: unknown,
+  status = 200,
+  extra: Record<string, string> = {},
+) =>
   new Response(JSON.stringify(body), {
     status,
-    headers: { 'content-type': 'application/json; charset=utf-8' },
+    headers: {
+      'content-type': 'application/json; charset=utf-8',
+      'cache-control': 'no-store',
+      ...HEADERS,
+      ...extra,
+    },
   })
 
 async function analyze(target: string) {
@@ -56,29 +91,59 @@ async function analyze(target: string) {
             return undefined
           }
         })()
-  const report = await slop.scanSite({ url: target, verifier })
+  const report = await Promise.race([
+    slop.scanSite({ url: target, verifier }),
+    new Promise<never>((_, reject) =>
+      setTimeout(
+        () =>
+          reject(
+            Object.assign(new Error('timed out'), { name: 'TimeoutError' }),
+          ),
+        ANALYZE_TIMEOUT,
+      ),
+    ),
+  ])
   return slop.fixPack(report)
 }
 
 const dist = join(import.meta.dir, 'dist')
 
+const listen = SOCKET ? { unix: SOCKET } : { port: PORT, hostname: '127.0.0.1' }
+
 Bun.serve({
-  port: PORT,
-  hostname: '127.0.0.1',
+  ...listen,
+  maxRequestBodySize: 1024,
   async fetch(request) {
     const url = new URL(request.url)
     if (url.pathname === '/api/analyze') {
-      const raw = url.searchParams.get('url')?.trim() ?? ''
-      // `wefaber.net` es lo que escribe una persona: el esquema lo ponemos acá.
-      const target =
-        raw && !/^[a-z][a-z0-9+.-]*:/i.test(raw) ? `https://${raw}` : raw
-      if (!target) return json({ error: 'Falta la URL de la página.' }, 400)
+      if (request.method !== 'GET')
+        return json({ error: 'Método no permitido.' }, 405, { allow: 'GET' })
+      const wait = limiter.check(clientKey(request.headers))
+      if (wait !== null)
+        return json(
+          { error: 'Demasiados pedidos. Probá en un momento.' },
+          429,
+          {
+            'retry-after': String(wait),
+          },
+        )
       try {
-        return json(await analyze(target))
+        const target = parseTarget(url.searchParams.get('url') ?? '')
+        const cached = cache.get(target)
+        const fresh = url.searchParams.get('fresh') === '1'
+        if (cached && !(fresh && cached.age >= FRESH_AFTER))
+          return json(cached.value)
+        const pack = await gate.run(() => analyze(target))
+        cache.set(target, pack)
+        return json(pack)
       } catch (error) {
-        const message = error instanceof Error ? error.message : String(error)
-        const status = /private host|only http/.test(message) ? 400 : 502
-        return json({ error: message }, status)
+        const shown = publicError(error)
+        // el detalle queda acá: puede nombrar hosts o direcciones, y no sale en la respuesta
+        if (!(error instanceof SafeError))
+          console.error(
+            `slop: ${error instanceof Error ? error.message : String(error)}`,
+          )
+        return json({ error: shown.message }, shown.status)
       }
     }
     if (url.pathname === '/api/health') return json({ ok: true })
@@ -86,13 +151,24 @@ Bun.serve({
     if (!existsSync(dist))
       return new Response(
         'En desarrollo la página la sirve Vite (bun dev); este proceso sólo atiende /api.',
-        { status: 404 },
+        { status: 404, headers: HEADERS },
       )
+    const root = resolve(dist)
     const path = url.pathname === '/' ? '/index.html' : url.pathname
-    const file = Bun.file(join(dist, path))
-    if (await file.exists()) return new Response(file)
-    return new Response(Bun.file(join(dist, 'index.html')))
+    const wanted = resolve(join(root, decodeURIComponent(path)))
+    const inside = wanted === root || wanted.startsWith(root + sep)
+    const file = Bun.file(inside ? wanted : join(root, 'index.html'))
+    return new Response(
+      (await file.exists()) ? file : Bun.file(join(root, 'index.html')),
+      {
+        headers: HEADERS,
+      },
+    )
   },
 })
 
-console.error(`slop-report: API en http://127.0.0.1:${PORT}`)
+console.error(
+  SOCKET
+    ? `sloppy: escuchando en ${SOCKET}`
+    : `sloppy: API en http://127.0.0.1:${PORT}`,
+)

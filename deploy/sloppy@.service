@@ -1,0 +1,54 @@
+# Una instancia por slot (blue / green): sloppy@blue, sloppy@green.
+# El código de cada slot vive en /srv/sloppy/<slot>; el socket en /run/wefaber/sloppy-<slot>.sock,
+# que sólo nginx puede abrir (adr.wefaber.red-sockets: ningún puerto TCP).
+[Unit]
+Description=sloppy (%i): AI slop de una página o un build
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=sloppy
+Group=www-data
+WorkingDirectory=/srv/sloppy/%i
+# bun propio, fuera de /home (ProtectHome): ver docs/deploy.md
+ExecStart=/opt/bun/bun server.ts
+Restart=on-failure
+RestartSec=2
+
+Environment=SOCKET=/run/wefaber/sloppy-%i.sock
+Environment=NODE_ENV=production
+# No hay modelo local en el VPS: el pase estático decide solo.
+Environment=SLOP_VERIFY=0
+# El socket queda rw para el grupo (nginx) y cerrado para el resto.
+UMask=0007
+RuntimeDirectory=wefaber
+RuntimeDirectoryMode=0750
+RuntimeDirectoryPreserve=yes
+
+# El servicio lee URLs que escribe cualquiera: lo que el código no frene (netguard del kit) lo frena la red.
+# Sin rangos privados, loopback, link-local (metadata) ni tailnet. DNS va por el resolver local, por eso la excepción.
+IPAddressDeny=10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 169.254.0.0/16 100.64.0.0/10 127.0.0.0/8 224.0.0.0/4 240.0.0.0/4 ::1/128 fc00::/7 fe80::/10 ff00::/8
+IPAddressAllow=127.0.0.53
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+
+# Sandbox
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+RestrictNamespaces=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+CapabilityBoundingSet=
+MemoryMax=512M
+TasksMax=128
+
+[Install]
+WantedBy=multi-user.target

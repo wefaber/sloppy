@@ -1,4 +1,4 @@
-# slop-report
+# sloppy
 
 Lee el `slop-report.json` de un build y muestra dónde está el AI slop: el score, el porcentaje por categoría, cada
 tell con su severidad y su fix, la línea exacta que lo dispara y el pack que un agente usa para arreglarlo.
@@ -51,3 +51,8 @@ El ejemplo que abre "Ver ejemplo" es un reporte real de `faku-org/hello-faku` (`
 ## Scripts
 
 `bun dev` · `bun run build` · `bun run check` (typecheck + lint + formato + tests) · `bun run lint` · `bun run format`.
+
+## Producción
+
+`https://slop.wefaber.net`. Push a `main` despliega por blue/green; ver [docs/deploy.md](docs/deploy.md) y
+[docs/security.md](docs/security.md). El repo se llama `sloppy`; la carpeta local conserva `slop-report`.

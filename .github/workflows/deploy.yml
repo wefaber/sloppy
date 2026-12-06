@@ -1,0 +1,41 @@
+name: Deploy
+
+# Push a main: check -> build -> blue/green en el VPS -> verificación contra el dominio real.
+# Nunca se despliega a mano (ver docs/deploy.md).
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-sloppy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    # Runner self-hosted de wefaber. Solo corre en push a main (nunca en PR de forks).
+    runs-on: self-hosted
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - run: /opt/bun/bun install --frozen-lockfile
+
+      - run: /opt/bun/bun run check
+
+      - run: /opt/bun/bun run build
+
+      - name: Blue/green
+        run: ./deploy/deploy.sh
+
+      # El workflow verde no prueba nada: se pide la página y la API por el dominio público.
+      - name: Verificar el dominio real
+        run: |
+          set -euo pipefail
+          curl -fsS --retry 5 --retry-delay 3 --max-time 15 -o /dev/null https://slop.wefaber.net/
+          curl -fsS --retry 5 --retry-delay 3 --max-time 15 https://slop.wefaber.net/api/health | grep -q '"ok":true'
+          code=$(curl -s -o /dev/null -w '%{http_code}' https://slop.wefaber.net/no-existe.png)
+          [ "$code" = 404 ] || { echo "soft 404: $code"; exit 1; }
