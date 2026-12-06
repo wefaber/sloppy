@@ -1,9 +1,21 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Moon, Sun } from 'lucide-react'
 import { Button } from '@wefaber/ui'
+import { HistoryList } from '@/components/HistoryList'
 import { ReportView } from '@/components/ReportView'
+import { SourceHistory } from '@/components/SourceHistory'
 import { SourcePanel } from '@/components/SourcePanel'
-import { parsePack, type SlopFixPack } from '@/lib/pack'
+import {
+  forSource,
+  loadHistory,
+  makeEntry,
+  record,
+  removeSource,
+  saveHistory,
+  sourcesOf,
+  type HistoryEntry,
+} from '@/lib/history'
+import { parsePack } from '@/lib/pack'
 import {
   isPackUrl,
   resolveReportUrl,
@@ -15,6 +27,7 @@ const THEME_KEY = 'slop-report:theme'
 const URL_KEY = 'slop-report:url'
 const LOAD_TIMEOUT = 15_000
 const ANALYZE_TIMEOUT = 60_000
+const SAMPLE = 'sample-slop-report.json'
 
 const readError = (error: unknown) =>
   error instanceof TypeError
@@ -33,10 +46,15 @@ const serverError = async (response: Response) => {
 }
 
 export default function App() {
-  const [pack, setPack] = useState<SlopFixPack | null>(null)
+  const [current, setCurrent] = useState<HistoryEntry | null>(null)
+  const [history, setHistory] = useState(() =>
+    loadHistory(globalThis.localStorage),
+  )
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
-  const [from, setFrom] = useState('')
+  const [busySource, setBusySource] = useState<string | null>(null)
+  const historyRef = useRef(history)
+  const pack = current?.pack ?? null
   const [light, setLight] = useState(
     () => globalThis.localStorage?.getItem(THEME_KEY) === 'light',
   )
@@ -47,58 +65,97 @@ export default function App() {
     globalThis.localStorage?.setItem(THEME_KEY, light ? 'light' : 'dark')
   }, [light])
 
-  /** A URL on the page: a report to read, or a site to analyze. */
-  const open = useCallback(async (raw: string) => {
-    setBusy(true)
+  const commit = useCallback((next: HistoryEntry[]) => {
+    historyRef.current = saveHistory(next, globalThis.localStorage)
+    setHistory(historyRef.current)
+  }, [])
+
+  const show = useCallback((entry: HistoryEntry) => {
+    setCurrent(entry)
     setError(null)
-    try {
-      const url = resolveReportUrl(
-        raw,
-        globalThis.location?.origin ?? 'http://localhost',
-      )
-      if (isPackUrl(url)) {
-        const response = await fetch(url, {
-          signal: AbortSignal.timeout(LOAD_TIMEOUT),
-          cache: 'no-store',
-        })
-        if (!response.ok)
-          throw new Error(`El servidor respondió ${response.status}.`)
-        setPack(parsePack(await response.json()))
-      } else {
-        const response = await fetch(
-          `/api/analyze?url=${encodeURIComponent(url)}`,
-          { signal: AbortSignal.timeout(ANALYZE_TIMEOUT) },
-        )
-        if (!response.ok) throw new Error(await serverError(response))
-        setPack(parsePack(await response.json()))
-      }
-      setFrom(url)
-      globalThis.localStorage?.setItem(URL_KEY, url)
-      globalThis.history?.replaceState(null, '', searchFor(url))
-    } catch (cause) {
-      setError(readError(cause))
-      setPack(null)
-    } finally {
-      setBusy(false)
-    }
+    globalThis.history?.replaceState(
+      null,
+      '',
+      entry.kind === 'url'
+        ? searchFor(entry.source)
+        : (globalThis.location?.pathname ?? '/'),
+    )
   }, [])
 
-  const openFile = useCallback(async (file: File) => {
-    try {
-      setPack(parsePack(JSON.parse(await file.text())))
-      setFrom(file.name)
+  /**
+   * A URL on the page: a report to read, or a site to analyze. One already in the history opens from there without
+   * asking again; `fresh` asks again and adds a snapshot.
+   */
+  const open = useCallback(
+    async (raw: string, fresh = false) => {
+      setBusy(true)
+      setBusySource(null)
       setError(null)
-      globalThis.history?.replaceState(
-        null,
-        '',
-        globalThis.location?.pathname ?? '/',
-      )
-    } catch (cause) {
-      setError(readError(cause))
-    }
-  }, [])
+      try {
+        const url = resolveReportUrl(
+          raw,
+          globalThis.location?.origin ?? 'http://localhost',
+        )
+        setBusySource(url)
+        const saved = fresh ? undefined : forSource(historyRef.current, url)[0]
+        if (saved) {
+          show(saved)
+          return
+        }
+        const response = isPackUrl(url)
+          ? await fetch(url, {
+              signal: AbortSignal.timeout(LOAD_TIMEOUT),
+              cache: 'no-store',
+            })
+          : await fetch(`/api/analyze?url=${encodeURIComponent(url)}`, {
+              signal: AbortSignal.timeout(ANALYZE_TIMEOUT),
+            })
+        if (!response.ok)
+          throw new Error(
+            isPackUrl(url)
+              ? `El servidor respondió ${response.status}.`
+              : await serverError(response),
+          )
+        const entry = makeEntry(url, 'url', parsePack(await response.json()))
+        // the bundled example is not a source anyone asked for: it opens, it is not remembered
+        if (!url.endsWith(`/${SAMPLE}`))
+          commit(record(historyRef.current, entry))
+        globalThis.localStorage?.setItem(URL_KEY, url)
+        show(entry)
+      } catch (cause) {
+        setError(readError(cause))
+        // a failed re-check keeps the report on screen; a failed first read has none to keep
+      } finally {
+        setBusy(false)
+        setBusySource(null)
+      }
+    },
+    [commit, show],
+  )
 
-  const sample = useCallback(() => open('sample-slop-report.json'), [open])
+  const openFile = useCallback(
+    async (file: File) => {
+      try {
+        const entry = makeEntry(
+          file.name,
+          'file',
+          parsePack(JSON.parse(await file.text())),
+        )
+        commit(record(historyRef.current, entry))
+        show(entry)
+      } catch (cause) {
+        setError(readError(cause))
+      }
+    },
+    [commit, show],
+  )
+
+  const sample = useCallback(() => open(SAMPLE), [open])
+  const recheck = useCallback((source: string) => open(source, true), [open])
+  const remove = useCallback(
+    (source: string) => commit(removeSource(historyRef.current, source)),
+    [commit],
+  )
 
   useEffect(() => {
     if (started.current) return
@@ -121,7 +178,8 @@ export default function App() {
           {pack ? (
             <Button
               onClick={() => {
-                setPack(null)
+                setCurrent(null)
+                setError(null)
                 globalThis.history?.replaceState(
                   null,
                   '',
@@ -149,17 +207,36 @@ export default function App() {
 
       {pack ? (
         <>
-          <p className="-mt-2 text-meta break-all text-muted">{from}</p>
+          {current ? (
+            <SourceHistory
+              entry={current}
+              entries={history}
+              busy={busy}
+              error={error}
+              onOpen={show}
+              onRecheck={recheck}
+            />
+          ) : null}
           <ReportView pack={pack} />
         </>
       ) : (
-        <SourcePanel
-          onFile={openFile}
-          onUrl={open}
-          onSample={sample}
-          error={error}
-          busy={busy}
-        />
+        <>
+          <SourcePanel
+            onFile={openFile}
+            onUrl={open}
+            onSample={sample}
+            error={error}
+            busy={busy}
+          />
+          <HistoryList
+            entries={history}
+            sources={sourcesOf(history)}
+            busySource={busySource}
+            onOpen={show}
+            onRecheck={recheck}
+            onRemove={remove}
+          />
+        </>
       )}
 
       <footer className="pt-2 text-meta text-muted">

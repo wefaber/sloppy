@@ -6,6 +6,7 @@ const LABEL: Record<string, string> = {
   copy: 'Copy',
   components: 'Componentes',
   layout: 'Layout',
+  motion: 'Movimiento',
 }
 
 /** Where the findings pile up, as a share of the whole. */

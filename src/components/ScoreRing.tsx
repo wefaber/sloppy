@@ -1,6 +1,6 @@
 import { verdictClass } from '@/lib/pack'
 
-/** The score as a ring: the number is the message, the ring only shows it. */
+/** The slop score as a ring: the number is the message, the ring only shows how full it is. */
 export function ScoreRing({
   score,
   verdict,
@@ -46,13 +46,13 @@ export function ScoreRing({
       </div>
       <div className="min-w-0">
         <p className="text-caption tracking-[0.08em] uppercase text-muted">
-          Score
+          Slop
         </p>
         <p className={`text-h2 font-semibold ${verdictClass(score)}`}>
           {verdict}
         </p>
         <p className="text-body text-muted">
-          de 100 · 90 o más es mayormente humano
+          de 100 · 0 es hecho por humanos, 100 es todo slop
         </p>
       </div>
     </div>

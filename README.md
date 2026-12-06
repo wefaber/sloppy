@@ -29,9 +29,20 @@ bun dev         # la página en 5177; Vite proxya /api
 En producción el server importa `@wefaber/slop` de `node_modules`; para trabajar contra el checkout del kit,
 `SLOP_DIR=<ruta>/packages/slop/src/index.ts`. `SLOP_VERIFY=0` apaga el modelo local.
 
+## Historial
+
+Lo ya leído queda en el navegador: abrirlo de nuevo no lo vuelve a pedir, y **Re-chequear** suma un chequeo nuevo
+con la diferencia de score contra el anterior.
+
+## Exportar
+
+JSON, brief en Markdown y tareas en CSV desde el tile de Score, o el brief al portapapeles. `audit --only slop`
+de `_tools/audit` deja un `slop-report.json` por proyecto en `E:\Proyectos\_scratch\slop-report\<org>__<repo>\`
+para abrir acá.
+
 ## Contrato
 
-Lee `slop-report.json`: `score`, `verdict`, `scanned`, `counts`, `categories`, `tells` (con `severity`,
+Lee `slop-report.json`: `scale`, `score` (0 es hecho por humanos, 100 es todo slop), `verdict`, `scanned`, `counts`, `categories`, `tells` (con `severity`,
 `count`, `share`, `evidence` con `context`) y `task` (goals, reglas, `done` y una tarea por hallazgo).
 `src/lib/pack.ts` lo valida y dice qué falta; un archivo de otro formato no rompe la página.
 

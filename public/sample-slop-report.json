@@ -2,7 +2,8 @@
   "generatedAt": "2026-12-05T22:40:15.467Z",
   "tool": "@wefaber/slop@0.2.0",
   "root": "E:/Proyectos/faku-org/hello-faku",
-  "score": 72,
+  "scale": "slop",
+  "score": 28,
   "verdict": "Light slop",
   "scanned": 21,
   "verified": false,
@@ -469,15 +470,15 @@
     }
   ],
   "task": {
-    "goal": "Raise the AI-slop score of E:/Proyectos/faku-org/hello-faku from 72 to at least 85 by fixing the 3 tell(s) below.",
+    "goal": "Lower the AI-slop score of E:/Proyectos/faku-org/hello-faku from 28 to at most 15 (0 is human-made, 100 is all slop) by fixing the 3 tell(s) below.",
     "rules": [
       "One fix per tell: remove the pattern the table names, do not restyle around it.",
       "Tokens only (handbook/DESIGN.md › Token contract); a tell that a product genuinely needs is written in its DESIGN.md, never muffled in code.",
       "Keep the copy in the project's voice (rioplatense for products) and in its i18n catalog.",
-      "Never weaken a test or the rule to make the score go up.",
+      "Never weaken a test or the rule to make the score go down.",
       "Bun only; branch, commit and open a PR, never on main."
     ],
-    "done": "wefaber-slop E:/Proyectos/faku-org/hello-faku --max-score 85 passes, and every task below is either fixed or explained in the project's DESIGN.md.",
+    "done": "wefaber-slop E:/Proyectos/faku-org/hello-faku --max-slop 15 passes, and every task below is either fixed or explained in the project's DESIGN.md.",
     "tasks": [
       {
         "id": 1,

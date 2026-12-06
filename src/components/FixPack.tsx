@@ -1,11 +1,16 @@
 import { useState } from 'react'
 import { Check, Copy } from 'lucide-react'
 import { Button } from '@wefaber/ui'
+import { ShowMore } from '@/components/ShowMore'
+import { usePaged } from '@/lib/usePaged'
 import type { SlopFixPack } from '@/lib/pack'
+
+const STEP = 20
 
 /** The pack an agent reads, as text it can copy from here. */
 export function FixPack({ pack }: { pack: SlopFixPack }) {
   const [copied, setCopied] = useState(false)
+  const paged = usePaged(pack.task.tasks, STEP)
 
   const copy = async () => {
     try {
@@ -41,8 +46,8 @@ export function FixPack({ pack }: { pack: SlopFixPack }) {
           {pack.task.tasks.length} tarea(s)
         </span>
       </div>
-      <ol className="grid gap-2">
-        {pack.task.tasks.slice(0, 200).map((task) => (
+      <ol className="grid max-h-[32rem] gap-2 overflow-y-auto">
+        {paged.visible.map((task) => (
           <li
             key={task.id}
             className="rounded-card border border-border bg-surface-2 p-3"
@@ -57,6 +62,12 @@ export function FixPack({ pack }: { pack: SlopFixPack }) {
           </li>
         ))}
       </ol>
+      <ShowMore
+        remaining={paged.remaining}
+        step={STEP}
+        onMore={paged.more}
+        onAll={paged.all}
+      />
     </div>
   )
 }

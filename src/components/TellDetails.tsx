@@ -5,12 +5,17 @@ import {
   type SlopFixPack,
 } from '@/lib/pack'
 import { Evidence } from './Evidence'
+import { ShowMore } from './ShowMore'
+import { usePaged } from '@/lib/usePaged'
+
+const STEP = 8
 
 /** Each tell, opened up: its message and the lines that fired it. */
 export function TellDetails({ pack }: { pack: SlopFixPack }) {
+  const paged = usePaged(pack.tells, STEP)
   return (
     <div className="grid gap-2">
-      {pack.tells.map((tell) => (
+      {paged.visible.map((tell) => (
         <details
           key={tell.rule}
           className="rounded-card border border-border bg-surface"
@@ -33,6 +38,12 @@ export function TellDetails({ pack }: { pack: SlopFixPack }) {
           </div>
         </details>
       ))}
+      <ShowMore
+        remaining={paged.remaining}
+        step={STEP}
+        onMore={paged.more}
+        onAll={paged.all}
+      />
     </div>
   )
 }

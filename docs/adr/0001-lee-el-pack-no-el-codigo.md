@@ -24,5 +24,6 @@ componentes, estados, accesibilidad) y la hacía imposible de iterar como produc
 ## Consecuencias
 
 - Cambiar el contrato es un cambio en dos repos con tests en los dos.
-- La página no puede mentir sobre el score: no calcula nada.
+- La página no puede mentir sobre el score: no calcula nada. Única excepción: un pack sin `scale: "slop"` (de antes de
+  que el kit invirtiera la escala, 0 = humano, 100 = todo slop) se lee como `100 − score`, para que no cambie de sentido.
 - Un día puede leer el reporte de una URL (CI publicando `slop-report.json`) sin tocar el análisis.

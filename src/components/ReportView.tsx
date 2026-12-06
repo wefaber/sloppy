@@ -1,5 +1,6 @@
 import { Tile } from '@wefaber/ui'
 import { CategoryBars } from '@/components/CategoryBars'
+import { ExportBar } from '@/components/ExportBar'
 import { FixPack } from '@/components/FixPack'
 import { ScoreRing } from '@/components/ScoreRing'
 import { TellDetails } from '@/components/TellDetails'
@@ -30,6 +31,9 @@ export function ReportView({ pack }: { pack: SlopFixPack }) {
             <p className="text-meta text-muted">
               {pack.tool} · {new Date(pack.generatedAt).toLocaleString('es-UY')}
             </p>
+          </div>
+          <div className="mt-4">
+            <ExportBar pack={pack} />
           </div>
         </Tile>
         <Tile title="Por categoría">
