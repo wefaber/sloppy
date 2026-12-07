@@ -4,17 +4,29 @@ import {
   SEVERITY_CLASS,
   SEVERITY_LABEL,
   pct,
+  tellsOn,
   type SlopFixPack,
 } from '@/lib/pack'
 
 /** One row per tell: what it is, how much it weighs and how it gets fixed. */
 const STEP = 10
 
-export function TellTable({ pack }: { pack: SlopFixPack }) {
-  const paged = usePaged(pack.tells, STEP)
-  if (pack.tells.length === 0)
+export function TellTable({
+  pack,
+  image = null,
+}: {
+  pack: SlopFixPack
+  image?: string | null
+}) {
+  const tells = image ? tellsOn(pack, image) : pack.tells
+  const paged = usePaged(tells, STEP)
+  if (tells.length === 0)
     return (
-      <p className="text-body text-muted">Ningún tell: el build está limpio.</p>
+      <p className="text-body text-muted">
+        {image
+          ? 'Ningún tell en este diseño.'
+          : 'Ningún tell: el build está limpio.'}
+      </p>
     )
   return (
     <div className="grid gap-2">

@@ -63,3 +63,40 @@ describe('exports', () => {
     expect(tricky).toContain('"say ""hi"", ok"')
   })
 })
+
+describe('image findings have no line', () => {
+  const imagePack = parsePack(
+    JSON.parse(
+      readFileSync(
+        new URL('./fixtures/image-pack.json', import.meta.url),
+        'utf8',
+      ),
+    ),
+  )
+
+  test('the brief never writes :0 or a "0:" line number', () => {
+    const brief = briefMarkdown(imagePack)
+    expect(brief).not.toContain(':0')
+    expect(brief).not.toMatch(/^0: /m)
+    expect(brief).toContain(
+      'ig-post-01.png\n\nRegion: x 20% · y 30% · 60% × 40%',
+    )
+  })
+
+  test('a whole-canvas region is written without a box', () => {
+    const brief = briefMarkdown(imagePack)
+    expect(brief).not.toContain('Region: x 0% · y 0% · 100% × 100%')
+  })
+
+  test('the CSV leaves the line cell empty for an image task', () => {
+    const lines = tasksCsv(imagePack).trimEnd().split('\n')
+    expect(lines[1]?.split(',')[4]).toBe('')
+    expect(tasksCsv(imagePack)).not.toContain(':0')
+  })
+
+  test('a code task keeps its line number', () => {
+    const line = tasksCsv(pack).trimEnd().split('\n')[1]?.split(',')[4]
+    expect(line).toMatch(/^\d+$/)
+    expect(line).not.toBe('0')
+  })
+})

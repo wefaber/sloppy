@@ -9,6 +9,23 @@ La misma vista sirve para dos fuentes: una página (HTML + CSS tal como los sirv
 `slop-report.json` ya escrito. En los dos casos la evidencia apunta al archivo y la línea reales (`page.html:71` o
 `src/App.css:365`), nunca a un número sin origen.
 
+## Reporte de diseños
+
+Un pack con `subject: "image"` usa la misma pantalla con un cambio: el tile **Score** dice "N diseños" en vez de
+archivos, y aparece el tile **Imágenes** entre Score/Categoría y Tells.
+
+- **Imágenes**: grilla de miniaturas, peor score primero (`verdictClass`, la misma banda que el score principal). Cada
+  diseño muestra su nombre, su score y cuántos tells tiene. Sin miniatura, una caja punteada con el nombre. Paginada con
+  `Mostrar N más`.
+- **Filtrar**: tocar un diseño lo marca (`aria-pressed`) y filtra Tells, Qué lo dispara y la Tarea a ese diseño. Debajo
+  del tile, una franja dice "Viendo sólo <diseño>" con **Ver todas**, que limpia el filtro. El filtro no pisa el
+  pack: Copiar JSON y Exportar siguen siendo el reporte completo.
+- **Región**: cada evidencia de un diseño muestra la miniatura con el área del hallazgo marcada: borde de 2 px en el
+  color de la severidad (`border-danger`, `border-warning`, `border-muted`), sin relleno, en % del lienzo. Una región
+  `{0,0,1,1}` (todo el lienzo) no dibuja caja. El nombre del archivo va sin `:0`.
+- **Sin líneas**: un hallazgo de imagen no tiene línea. Las tareas y el CSV muestran `archivo`, sin `:0`; en el CSV la
+  columna `line` queda vacía.
+
 ## Tema
 
 `forest` (`@wefaber/tokens/themes/forest.css`), oscuro por defecto y claro con `data-theme="light"` (lo cambia el
@@ -16,7 +33,7 @@ botón de tema, guardado en `localStorage`). Es una herramienta, no un producto:
 
 ## Pantalla única
 
-Una sola vista, cuatro tiles:
+Una sola vista, cuatro tiles (cinco con un reporte de diseños, ver arriba):
 
 1. **Score** — el número y el veredicto, con el anillo que sólo lo representa. Debajo, el repo, los conteos y con qué
    se verificó.

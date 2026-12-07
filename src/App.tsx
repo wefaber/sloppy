@@ -22,12 +22,15 @@ import {
   searchFor,
   urlFromSearch,
 } from '@/lib/source'
+import { planUpload, type UploadPlan } from '@/lib/upload'
 
 const THEME_KEY = 'slop-report:theme'
 const URL_KEY = 'slop-report:url'
 const LOAD_TIMEOUT = 15_000
 const ANALYZE_TIMEOUT = 60_000
-const SAMPLE = 'sample-slop-report.json'
+const UPLOAD_TIMEOUT = 180_000
+/** The bundled examples: they open, they are not remembered. Root-relative, so they are read as paths, not as hosts. */
+const SAMPLES = ['/sample-slop-report.json', '/sample-image-report.json']
 
 const readError = (error: unknown) =>
   error instanceof TypeError
@@ -35,6 +38,13 @@ const readError = (error: unknown) =>
     : error instanceof Error
       ? error.message
       : 'No se pudo leer el archivo.'
+
+const uploadError = (error: unknown) =>
+  error instanceof TypeError
+    ? 'No se pudo subir: el servidor no responde. Revisá que esté corriendo (bun api).'
+    : error instanceof Error
+      ? error.message
+      : 'No se pudo analizar las imágenes.'
 
 const serverError = async (response: Response) => {
   try {
@@ -59,6 +69,7 @@ export default function App() {
     () => globalThis.localStorage?.getItem(THEME_KEY) === 'light',
   )
   const started = useRef(false)
+  const [brands, setBrands] = useState<string[]>([])
 
   useEffect(() => {
     document.documentElement.dataset.theme = light ? 'light' : 'dark'
@@ -118,8 +129,7 @@ export default function App() {
               : await serverError(response),
           )
         const entry = makeEntry(url, 'url', parsePack(await response.json()))
-        // the bundled example is not a source anyone asked for: it opens, it is not remembered
-        if (!url.endsWith(`/${SAMPLE}`))
+        if (!SAMPLES.some((sample) => url.endsWith(sample)))
           commit(record(historyRef.current, entry))
         globalThis.localStorage?.setItem(URL_KEY, url)
         show(entry)
@@ -151,12 +161,68 @@ export default function App() {
     [commit, show],
   )
 
-  const sample = useCallback(() => open(SAMPLE), [open])
+  /** Designs go to the server, which runs the kit over them. Saved like a file: an upload cannot be re-checked. */
+  const openImages = useCallback(
+    async (files: File[], brand: string) => {
+      setBusy(true)
+      setBusySource(null)
+      setError(null)
+      try {
+        const form = new FormData()
+        for (const file of files) form.append('files', file, file.name)
+        if (brand) form.append('brand', brand)
+        const response = await fetch('/api/image', {
+          method: 'POST',
+          body: form,
+          signal: AbortSignal.timeout(UPLOAD_TIMEOUT),
+        })
+        if (!response.ok) throw new Error(await serverError(response))
+        const name =
+          files.length === 1 ? files[0].name : `${files.length} diseños`
+        const entry = makeEntry(name, 'file', parsePack(await response.json()))
+        commit(record(historyRef.current, entry))
+        show(entry)
+      } catch (cause) {
+        setError(uploadError(cause))
+      } finally {
+        setBusy(false)
+      }
+    },
+    [commit, show],
+  )
+
+  /** One entry point for a drop or a choice: a report opens, designs are analyzed, anything else says why not. */
+  const openFiles = useCallback(
+    (files: File[], brand: string) => {
+      const plan: UploadPlan<File> = planUpload(files)
+      if (plan.kind === 'error') {
+        setError(plan.message)
+        return
+      }
+      if (plan.kind === 'report') return openFile(plan.file)
+      return openImages(plan.files, brand)
+    },
+    [openFile, openImages],
+  )
+
+  const sample = useCallback(() => open(SAMPLES[0]), [open])
+  const sampleImage = useCallback(() => open(SAMPLES[1]), [open])
   const recheck = useCallback((source: string) => open(source, true), [open])
   const remove = useCallback(
     (source: string) => commit(removeSource(historyRef.current, source)),
     [commit],
   )
+
+  // the brand list is optional: without it the selector stays hidden and designs still analyze without a brand
+  useEffect(() => {
+    fetch('/api/brands', { cache: 'no-store' })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((body: { brands?: unknown } | null) => {
+        if (body && Array.isArray(body.brands))
+          setBrands(body.brands.filter((name) => typeof name === 'string'))
+      })
+      .catch(() => setBrands([]))
+  }, [])
 
   useEffect(() => {
     if (started.current) return
@@ -218,14 +284,16 @@ export default function App() {
               onRecheck={recheck}
             />
           ) : null}
-          <ReportView pack={pack} />
+          <ReportView key={current?.id} pack={pack} />
         </>
       ) : (
         <>
           <SourcePanel
-            onFile={openFile}
+            onFiles={openFiles}
             onUrl={open}
             onSample={sample}
+            onSampleImage={sampleImage}
+            brands={brands}
             error={error}
             busy={busy}
           />

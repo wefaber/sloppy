@@ -17,12 +17,30 @@ bun dev                         # acá, y pegás la URL o arrastrás out/slop-re
 - **Un reporte**: una URL que termina en `.json` se lee tal cual, ideal para un build ya analizado con
   `wefaber-slop . --report out`.
 - **Un archivo**: arrastrado o elegido.
+- **Diseños**: PNG, JPG o WEBP (de a hasta 30, 20 MB cada uno), arrastrados o elegidos. El server los pasa al kit
+  (`checkImages`) y la página muestra un tile de Imágenes: cada diseño con su miniatura y su score, y la región de cada
+  hallazgo marcada sobre el diseño. Con el selector **Marca** (si hay marcas) el análisis usa sus tokens.
 - **`?report=<url>`**: la fuente queda en la barra, así un reporte o una página se comparte como link.
 
 ```bash
 bun run api     # el motor en 127.0.0.1:8787 (lee con @wefaber/slop)
 bun dev         # la página en 5177; Vite proxya /api
 ```
+
+Endpoints del motor:
+
+- `GET /api/analyze?url=` una página o un reporte por URL.
+- `POST /api/image` multipart, campo `files` (uno o más PNG/JPG/WEBP, hasta 30, 20 MB cada uno) y campo opcional
+  `brand`. Escribe los archivos en un temp dir, llama `checkImages({ root, brand })` y `fixPack`, borra el temp dir y
+  devuelve el pack. Sin `checkImages` en el kit responde 501 (hace falta `@wefaber/slop` v0.5.0).
+- `GET /api/brands` `{ "brands": [...] }`: las subcarpetas de `DESIGN_SYSTEMS_DIR` que tienen `tokens.json`.
+
+Los dos de diseños son **locales**: en producción (`SOCKET`) sólo existen con `IMAGES=1` y nginx no los proxya
+(ver [docs/security.md](docs/security.md)).
+
+`DESIGN_SYSTEMS_DIR` es la carpeta de marcas (default `C:/Users/Father/Pictures/DesignSystems`). Una marca es un
+**nombre**, no una ruta: los nombres con separadores o `..` se rechazan. Al kit se le pasa la ruta ya resuelta de la
+marca.
 
 `bun start` sirve el `dist/` y la API desde el mismo proceso.
 
@@ -47,10 +65,16 @@ Lee `slop-report.json`: `scale`, `score` (0 es hecho por humanos, 100 es todo sl
 `src/lib/pack.ts` lo valida y dice qué falta; un archivo de otro formato no rompe la página.
 
 El ejemplo que abre "Ver ejemplo" es un reporte real de `faku-org/hello-faku` (`public/sample-slop-report.json`).
+"Ver ejemplo de diseño" abre `public/sample-image-report.json`, un pack de diseños escrito a mano.
+
+Un reporte de diseños lleva `subject: "image"`, `images` (`file`, `width`, `height`, `score`, `tells`, y `thumbnail`
+como `data:image/...`) y, en cada evidencia, `line: 0` y una `region` normalizada `{ x, y, w, h }` (0..1). Una
+miniatura que no sea `data:image/` se descarta; un diseño malformado se descarta sin tirar el reporte.
 
 ## Scripts
 
 `bun dev` · `bun run build` · `bun run check` (typecheck + lint + formato + tests) · `bun run lint` · `bun run format`.
+`bun run api` levanta el motor; sin él, las páginas y los reportes por URL no se analizan (los `.json` sí se leen).
 
 ## Producción
 

@@ -1,7 +1,9 @@
-import { Tile } from '@wefaber/ui'
+import { useState } from 'react'
+import { Button, Tile } from '@wefaber/ui'
 import { CategoryBars } from '@/components/CategoryBars'
 import { ExportBar } from '@/components/ExportBar'
 import { FixPack } from '@/components/FixPack'
+import { ImageGrid } from '@/components/ImageGrid'
 import { ScoreRing } from '@/components/ScoreRing'
 import { TellDetails } from '@/components/TellDetails'
 import { TellTable } from '@/components/TellTable'
@@ -9,10 +11,12 @@ import type { SlopFixPack } from '@/lib/pack'
 
 /** The report itself, from a pack already parsed: the unit a test can render without a browser. */
 export function ReportView({ pack }: { pack: SlopFixPack }) {
+  const [image, setImage] = useState<string | null>(null)
+  const isImage = pack.subject === 'image'
   const meta = [
     `${pack.counts.tells} tells`,
     `${pack.counts.findings} hallazgos`,
-    `${pack.scanned} archivos`,
+    `${pack.scanned} ${isImage ? 'diseños' : 'archivos'}`,
     pack.verified
       ? `${pack.dismissed} descartados por el modelo local`
       : 'sin verificar',
@@ -41,19 +45,48 @@ export function ReportView({ pack }: { pack: SlopFixPack }) {
         </Tile>
       </div>
 
+      {isImage ? (
+        <Tile title="Imágenes">
+          <p className="mb-3 text-body text-muted">
+            Peor primero. Tocá un diseño para ver sólo sus tells y su evidencia.
+          </p>
+          <ImageGrid
+            images={pack.images ?? []}
+            selected={image}
+            onSelect={setImage}
+          />
+        </Tile>
+      ) : null}
+
+      {image ? (
+        <div
+          role="status"
+          className="flex flex-wrap items-center gap-3 text-body text-muted"
+        >
+          <p>
+            Viendo sólo <span className="font-mono text-meta">{image}</span>
+          </p>
+          <Button variant="ghost" onClick={() => setImage(null)}>
+            Ver todas
+          </Button>
+        </div>
+      ) : null}
+
       <Tile title="Tells">
-        <TellTable pack={pack} />
+        <TellTable pack={pack} image={image} />
       </Tile>
 
       <Tile title="Qué lo dispara">
         <p className="mb-3 text-body text-muted">
-          La línea exacta de cada tell, con dos de contexto.
+          {isImage
+            ? 'La región de cada hallazgo marcada sobre el diseño.'
+            : 'La línea exacta de cada tell, con dos de contexto.'}
         </p>
-        <TellDetails pack={pack} />
+        <TellDetails pack={pack} image={image} />
       </Tile>
 
       <Tile title="Tarea para un agente">
-        <FixPack pack={pack} />
+        <FixPack pack={pack} image={image} />
       </Tile>
     </>
   )

@@ -1,4 +1,4 @@
-import type { SlopFixPack } from '@/lib/pack'
+import { isWholeCanvas, regionLabel, type SlopFixPack } from '@/lib/pack'
 
 /** Pieces a person or an agent takes out of a report: the pack as JSON, the brief as Markdown, the tasks as CSV. */
 
@@ -43,8 +43,15 @@ export function briefMarkdown(pack: SlopFixPack): string {
         .map((item) => {
           const lines = (
             item.context ?? [{ line: item.line, text: item.excerpt }]
-          ).map((line) => `${line.line}: ${line.text}`)
-          return `${item.file}\n\n${fence(lines)}`
+          ).map((line) =>
+            line.line > 0 ? `${line.line}: ${line.text}` : line.text,
+          )
+          // an image has no lines: its excerpt is the whole block, with the region where it is
+          const box =
+            item.region && !isWholeCanvas(item.region)
+              ? `\n\nRegion: ${regionLabel(item.region)}`
+              : ''
+          return `${item.file}${box}\n\n${fence(lines)}`
         })
         .join('\n\n')
       return `### ${index + 1}. ${tell.rule} · ${tell.severity}
@@ -99,7 +106,7 @@ const cell = (value: string | number) => {
   return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text
 }
 
-/** One row per finding, for a spreadsheet or a ticket import. */
+/** One row per finding, for a spreadsheet or a ticket import. An image finding has no line: the cell is empty. */
 export function tasksCsv(pack: SlopFixPack): string {
   const header = ['id', 'rule', 'severity', 'file', 'line', 'excerpt', 'fix']
   const rows = pack.task.tasks.map((task) =>
@@ -108,7 +115,7 @@ export function tasksCsv(pack: SlopFixPack): string {
       task.rule,
       task.severity,
       task.file,
-      task.line,
+      task.line > 0 ? task.line : '',
       task.excerpt,
       task.fix,
     ]

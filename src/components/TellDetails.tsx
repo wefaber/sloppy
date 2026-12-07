@@ -2,6 +2,7 @@ import {
   SEVERITY_CLASS,
   SEVERITY_LABEL,
   pct,
+  tellsOn,
   type SlopFixPack,
 } from '@/lib/pack'
 import { Evidence } from './Evidence'
@@ -10,9 +11,18 @@ import { usePaged } from '@/lib/usePaged'
 
 const STEP = 8
 
-/** Each tell, opened up: its message and the lines that fired it. */
-export function TellDetails({ pack }: { pack: SlopFixPack }) {
-  const paged = usePaged(pack.tells, STEP)
+/** Each tell, opened up: its message and the lines that fired it. `image` narrows it to one design. */
+export function TellDetails({
+  pack,
+  image = null,
+}: {
+  pack: SlopFixPack
+  image?: string | null
+}) {
+  const tells = image ? tellsOn(pack, image) : pack.tells
+  const paged = usePaged(tells, STEP)
+  if (tells.length === 0)
+    return <p className="text-body text-muted">Ningún tell en este diseño.</p>
   return (
     <div className="grid gap-2">
       {paged.visible.map((tell) => (
@@ -34,7 +44,15 @@ export function TellDetails({ pack }: { pack: SlopFixPack }) {
           </summary>
           <div className="grid gap-3 px-4 pb-4">
             <p className="text-body text-muted">{tell.message}</p>
-            <Evidence evidence={tell.evidence} />
+            <Evidence
+              evidence={
+                image
+                  ? tell.evidence.filter((item) => item.file === image)
+                  : tell.evidence
+              }
+              images={pack.images}
+              severity={tell.severity}
+            />
           </div>
         </details>
       ))}

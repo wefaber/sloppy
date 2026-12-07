@@ -8,17 +8,41 @@ export type SlopCategory =
   | 'components'
   | 'layout'
   | 'motion'
+  | 'composition'
+  | 'imagery'
+  | 'ornament'
 
 export interface SlopContextLine {
   line: number
   text: string
 }
 
+/** A box in a design, normalized to the canvas (0..1): x and y from the top-left corner, w and h its size. */
+export interface SlopRegion {
+  x: number
+  y: number
+  w: number
+  h: number
+}
+
 export interface SlopEvidence {
   file: string
+  /** 0 for an image: a design has no lines, its finding is a `region`. */
   line: number
   excerpt: string
   context?: SlopContextLine[]
+  /** Images only. `{ x: 0, y: 0, w: 1, h: 1 }` is the whole canvas. */
+  region?: SlopRegion
+}
+
+/** One design in an image report. `thumbnail` is inline (`data:image/...`), so the report is self-contained. */
+export interface SlopImage {
+  file: string
+  width: number
+  height: number
+  score: number
+  tells: string[]
+  thumbnail?: string
 }
 
 export interface SlopTell {
@@ -65,10 +89,68 @@ export interface SlopFixPack {
   categories: SlopCategoryShare[]
   tells: SlopTell[]
   task: { goal: string; rules: string[]; done: string; tasks: SlopFixTask[] }
+  /** `image` when the report is about designs (PNG/JPG/WEBP) and `images` lists them. Absent means code. */
+  subject?: 'code' | 'image'
+  images?: SlopImage[]
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
+
+const inUnit = (value: unknown) =>
+  typeof value === 'number' &&
+  Number.isFinite(value) &&
+  value >= 0 &&
+  value <= 1
+
+/** A region that is a box inside the canvas; anything else is dropped, the finding stays. */
+function cleanRegion(value: unknown): SlopRegion | undefined {
+  if (!isRecord(value)) return undefined
+  const { x, y, w, h } = value
+  if (!inUnit(x) || !inUnit(y) || !inUnit(w) || !inUnit(h)) return undefined
+  if ((w as number) <= 0 || (h as number) <= 0) return undefined
+  return { x: x as number, y: y as number, w: w as number, h: h as number }
+}
+
+function cleanEvidence(value: unknown): SlopEvidence[] {
+  if (!Array.isArray(value)) return []
+  return value.filter(isRecord).map((raw) => {
+    const item: Record<string, unknown> = { ...raw }
+    delete item.region
+    const region = cleanRegion(raw.region)
+    return (region ? { ...item, region } : item) as unknown as SlopEvidence
+  })
+}
+
+/**
+ * One design of an image report. A malformed entry is dropped, never the whole report; a thumbnail that is not an
+ * inline image (`data:image/...`) is dropped too, so the page never fetches a remote URL.
+ */
+function cleanImage(value: unknown): SlopImage | null {
+  if (!isRecord(value)) return null
+  if (typeof value.file !== 'string' || value.file === '') return null
+  if (typeof value.score !== 'number' || !Number.isFinite(value.score))
+    return null
+  const size = (key: 'width' | 'height') =>
+    typeof value[key] === 'number' && Number.isFinite(value[key])
+      ? (value[key] as number)
+      : 0
+  const thumbnail =
+    typeof value.thumbnail === 'string' &&
+    value.thumbnail.startsWith('data:image/')
+      ? value.thumbnail
+      : undefined
+  return {
+    file: value.file,
+    width: size('width'),
+    height: size('height'),
+    score: value.score,
+    tells: Array.isArray(value.tells)
+      ? value.tells.filter((tell): tell is string => typeof tell === 'string')
+      : [],
+    ...(thumbnail ? { thumbnail } : {}),
+  }
+}
 
 export const pct = (share: number) =>
   `${Math.round(Math.max(0, Math.min(1, share)) * 100)}%`
@@ -84,6 +166,41 @@ export const SEVERITY_CLASS: Record<SlopSeverity, string> = {
   medium: 'text-warning border-warning/50 bg-warning/10',
   low: 'text-muted border-border bg-text/8',
 }
+
+/** The outline of a region box on an image: the severity colour, never a fill. */
+export const SEVERITY_BORDER: Record<SlopSeverity, string> = {
+  high: 'border-danger',
+  medium: 'border-warning',
+  low: 'border-muted',
+}
+
+/** `file:line`, or only the file when the line is 0 (an image has no lines). */
+export const locate = (file: string, line: number) =>
+  line > 0 ? `${file}:${line}` : file
+
+/** A region that covers the whole canvas says nothing about where the finding is: no box is drawn. */
+export const isWholeCanvas = (region: SlopRegion) =>
+  region.x <= 0 && region.y <= 0 && region.w >= 1 && region.h >= 1
+
+/** `x 10% · y 20% · 30% × 40%`: the same reading in the page and in the brief. */
+export const regionLabel = (region: SlopRegion) =>
+  `x ${pct(region.x)} · y ${pct(region.y)} · ${pct(region.w)} × ${pct(region.h)}`
+
+/** Tells with at least one finding on this design (by the files they list or their evidence). */
+export const tellsOn = (pack: SlopFixPack, file: string) =>
+  pack.tells.filter(
+    (tell) =>
+      tell.files.includes(file) ||
+      tell.evidence.some((item) => item.file === file),
+  )
+
+/** Fix tasks for one design. */
+export const tasksOn = (pack: SlopFixPack, file: string) =>
+  pack.task.tasks.filter((task) => task.file === file)
+
+/** Images worst first: the order the Imágenes tile shows them in. */
+export const imagesByScore = (images: SlopImage[]) =>
+  [...images].sort((a, b) => b.score - a.score)
 
 /** The bands of the slop score, the same ones the kit uses: 0 is human-made, 100 is all slop. */
 export const verdictOf = (score: number) =>
@@ -180,13 +297,18 @@ export function parsePack(value: unknown): SlopFixPack {
       count: raw.count,
       share: typeof raw.share === 'number' ? raw.share : 0,
       files: Array.isArray(raw.files) ? (raw.files as string[]) : [],
-      evidence: Array.isArray(raw.evidence)
-        ? (raw.evidence as SlopEvidence[])
-        : [],
+      evidence: cleanEvidence(raw.evidence),
     } as SlopTell
   })
 
   const pack = value as unknown as SlopFixPack
+  const subject =
+    value.subject === 'image' || value.subject === 'code'
+      ? value.subject
+      : undefined
+  const images = Array.isArray(value.images)
+    ? value.images.map(cleanImage).filter((image) => image !== null)
+    : undefined
   return normalizeScale({
     ...pack,
     categories: Array.isArray(pack.categories) ? pack.categories : [],
@@ -199,5 +321,7 @@ export function parsePack(value: unknown): SlopFixPack {
     },
     dismissed: typeof pack.dismissed === 'number' ? pack.dismissed : 0,
     verified: pack.verified === true,
+    ...(subject ? { subject } : {}),
+    ...(images ? { images } : {}),
   })
 }

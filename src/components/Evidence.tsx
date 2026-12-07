@@ -1,11 +1,30 @@
-import type { SlopEvidence } from '@/lib/pack'
+import {
+  SEVERITY_BORDER,
+  isWholeCanvas,
+  locate,
+  pct,
+  type SlopEvidence,
+  type SlopImage,
+  type SlopSeverity,
+} from '@/lib/pack'
 import { ShowMore } from './ShowMore'
 import { usePaged } from '@/lib/usePaged'
 
 const STEP = 3
 
-/** The source line that fired the tell, with two of context; the firing line is marked. */
-export function Evidence({ evidence }: { evidence: SlopEvidence[] }) {
+/**
+ * The source line that fired the tell, with two of context; the firing line is marked. An image finding (line 0)
+ * shows the design with its region outlined instead.
+ */
+export function Evidence({
+  evidence,
+  images = [],
+  severity = 'low',
+}: {
+  evidence: SlopEvidence[]
+  images?: SlopImage[]
+  severity?: SlopSeverity
+}) {
   const paged = usePaged(evidence, STEP)
   if (evidence.length === 0)
     return (
@@ -15,15 +34,24 @@ export function Evidence({ evidence }: { evidence: SlopEvidence[] }) {
     )
   return (
     <div className="grid gap-3">
-      {paged.visible.map((item) => (
-        <div key={`${item.file}:${item.line}`}>
-          <p className="mb-1 font-mono text-meta text-muted">
-            {item.file}:{item.line}
-          </p>
-          <pre className="overflow-x-auto rounded-control border border-border bg-surface-2 p-3 font-mono text-meta leading-6">
-            <code>
-              {(item.context ?? [{ line: item.line, text: item.excerpt }]).map(
-                (line) =>
+      {paged.visible.map((item) =>
+        item.line === 0 ? (
+          <ImageEvidence
+            key={`${item.file}:${item.excerpt}`}
+            item={item}
+            image={images.find((image) => image.file === item.file)}
+            severity={severity}
+          />
+        ) : (
+          <div key={`${item.file}:${item.line}`}>
+            <p className="mb-1 font-mono text-meta text-muted">
+              {locate(item.file, item.line)}
+            </p>
+            <pre className="overflow-x-auto rounded-control border border-border bg-surface-2 p-3 font-mono text-meta leading-6">
+              <code>
+                {(
+                  item.context ?? [{ line: item.line, text: item.excerpt }]
+                ).map((line) =>
                   line.line === item.line ? (
                     <span
                       key={line.line}
@@ -36,17 +64,77 @@ export function Evidence({ evidence }: { evidence: SlopEvidence[] }) {
                       {line.line}: {line.text}
                     </span>
                   ),
-              )}
-            </code>
-          </pre>
-        </div>
-      ))}
+                )}
+              </code>
+            </pre>
+          </div>
+        ),
+      )}
       <ShowMore
         remaining={paged.remaining}
         step={STEP}
         onMore={paged.more}
         onAll={paged.all}
       />
+    </div>
+  )
+}
+
+/**
+ * A design with its finding: the thumbnail, the region outlined (no fill, the severity colour), the file name and the
+ * measurement. Without a thumbnail the frame is a dotted box at the design's proportions, so the region still lands.
+ */
+function ImageEvidence({
+  item,
+  image,
+  severity,
+}: {
+  item: SlopEvidence
+  image: SlopImage | undefined
+  severity: SlopSeverity
+}) {
+  const box =
+    item.region && !isWholeCanvas(item.region) ? item.region : undefined
+  const proportions =
+    image && image.width > 0 && image.height > 0
+      ? { aspectRatio: `${image.width} / ${image.height}` }
+      : { aspectRatio: '4 / 3' }
+  return (
+    <div className="grid gap-2">
+      <p className="font-mono text-meta break-all text-muted">{item.file}</p>
+      <div
+        className={`relative max-w-full ${image?.thumbnail ? 'w-fit' : 'w-full max-w-md'}`}
+      >
+        {image?.thumbnail ? (
+          <img
+            src={image.thumbnail}
+            alt={item.file}
+            className="block h-auto max-h-[28rem] w-auto max-w-full rounded-control border border-border"
+          />
+        ) : (
+          <div
+            role="img"
+            aria-label={`Sin miniatura: ${item.file}`}
+            className="grid w-full max-w-md place-items-center rounded-control border border-dotted border-border bg-surface-2 text-meta text-muted"
+            style={proportions}
+          >
+            Sin miniatura en el reporte
+          </div>
+        )}
+        {box ? (
+          <span
+            aria-hidden="true"
+            className={`absolute border-2 ${SEVERITY_BORDER[severity]}`}
+            style={{
+              left: pct(box.x),
+              top: pct(box.y),
+              width: pct(box.w),
+              height: pct(box.h),
+            }}
+          />
+        ) : null}
+      </div>
+      <p className="text-body">{item.excerpt}</p>
     </div>
   )
 }
