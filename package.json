@@ -1,10 +1,12 @@
 {
-  "name": "slop-report",
+  "name": "sloppy",
   "private": true,
-  "version": "0.0.0",
+  "version": "0.2.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "api": "bun server.ts",
+    "start": "bun server.ts",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
@@ -15,7 +17,10 @@
     "check": "bun run typecheck && bun run lint && bun run format:check && bun run test"
   },
   "dependencies": {
+    "@wefaber/tokens": "^0.2.3",
+    "@wefaber/ui": "^0.3.4",
     "animejs": "^5.0.0",
+    "lucide-react": "^1.88.0",
     "motion": "^15.0.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
@@ -26,6 +31,7 @@
     "@tailwindcss/postcss": "^4.3.5",
     "@tailwindcss/vite": "^4.3.5",
     "@types/babel__core": "^7.20.5",
+    "@types/bun": "^1.4.5",
     "@types/node": "^26.6.6",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",

@@ -1,0 +1,620 @@
+{
+  "generatedAt": "2026-12-05T22:40:15.467Z",
+  "tool": "@wefaber/slop@0.2.0",
+  "root": "E:/Proyectos/faku-org/hello-faku",
+  "scale": "slop",
+  "score": 28,
+  "verdict": "Light slop",
+  "scanned": 21,
+  "verified": false,
+  "dismissed": 0,
+  "counts": {
+    "tells": 3,
+    "findings": 15
+  },
+  "categories": [
+    {
+      "category": "components",
+      "tells": 1,
+      "findings": 8,
+      "share": 0.5333333333333333
+    },
+    {
+      "category": "color",
+      "tells": 2,
+      "findings": 7,
+      "share": 0.4666666666666667
+    }
+  ],
+  "tells": [
+    {
+      "rule": "components/frosted-glass",
+      "category": "components",
+      "severity": "high",
+      "message": "Frosted glass: blur behind a translucent panel.",
+      "fix": "Opaque surface role plus a hairline; blur only over media that must show through.",
+      "count": 8,
+      "share": 0.5333333333333333,
+      "files": ["src/App.css"],
+      "evidence": [
+        {
+          "file": "src/App.css",
+          "line": 365,
+          "excerpt": "backdrop-filter: blur(10px);",
+          "context": [
+            {
+              "line": 363,
+              "text": "  border-radius: 999px;"
+            },
+            {
+              "line": 364,
+              "text": "  background: color-mix(in srgb, var(--surface) 70%, transparent);"
+            },
+            {
+              "line": 365,
+              "text": "  backdrop-filter: blur(10px);"
+            },
+            {
+              "line": 366,
+              "text": "  -webkit-backdrop-filter: blur(10px);"
+            },
+            {
+              "line": 367,
+              "text": "  font-family: var(--font-mono);"
+            }
+          ]
+        },
+        {
+          "file": "src/App.css",
+          "line": 366,
+          "excerpt": "-webkit-backdrop-filter: blur(10px);",
+          "context": [
+            {
+              "line": 364,
+              "text": "  background: color-mix(in srgb, var(--surface) 70%, transparent);"
+            },
+            {
+              "line": 365,
+              "text": "  backdrop-filter: blur(10px);"
+            },
+            {
+              "line": 366,
+              "text": "  -webkit-backdrop-filter: blur(10px);"
+            },
+            {
+              "line": 367,
+              "text": "  font-family: var(--font-mono);"
+            },
+            {
+              "line": 368,
+              "text": "  font-size: 9.5px;"
+            }
+          ]
+        },
+        {
+          "file": "src/App.css",
+          "line": 567,
+          "excerpt": "backdrop-filter: blur(16px) saturate(1.4);",
+          "context": [
+            {
+              "line": 565,
+              "text": "  border-radius: var(--radius-md);"
+            },
+            {
+              "line": 566,
+              "text": "  background: color-mix(in srgb, var(--surface) 86%, transparent);"
+            },
+            {
+              "line": 567,
+              "text": "  backdrop-filter: blur(16px) saturate(1.4);"
+            },
+            {
+              "line": 568,
+              "text": "  -webkit-backdrop-filter: blur(16px) saturate(1.4);"
+            },
+            {
+              "line": 569,
+              "text": "}"
+            }
+          ]
+        },
+        {
+          "file": "src/App.css",
+          "line": 568,
+          "excerpt": "-webkit-backdrop-filter: blur(16px) saturate(1.4);",
+          "context": [
+            {
+              "line": 566,
+              "text": "  background: color-mix(in srgb, var(--surface) 86%, transparent);"
+            },
+            {
+              "line": 567,
+              "text": "  backdrop-filter: blur(16px) saturate(1.4);"
+            },
+            {
+              "line": 568,
+              "text": "  -webkit-backdrop-filter: blur(16px) saturate(1.4);"
+            },
+            {
+              "line": 569,
+              "text": "}"
+            },
+            {
+              "line": 570,
+              "text": ""
+            }
+          ]
+        },
+        {
+          "file": "src/App.css",
+          "line": 1169,
+          "excerpt": "backdrop-filter: blur(22px) saturate(0.8);",
+          "context": [
+            {
+              "line": 1167,
+              "text": "  from {"
+            },
+            {
+              "line": 1168,
+              "text": "    opacity: 1;"
+            },
+            {
+              "line": 1169,
+              "text": "    backdrop-filter: blur(22px) saturate(0.8);"
+            },
+            {
+              "line": 1170,
+              "text": "    -webkit-backdrop-filter: blur(22px) saturate(0.8);"
+            },
+            {
+              "line": 1171,
+              "text": "  }"
+            }
+          ]
+        },
+        {
+          "file": "src/App.css",
+          "line": 1170,
+          "excerpt": "-webkit-backdrop-filter: blur(22px) saturate(0.8);",
+          "context": [
+            {
+              "line": 1168,
+              "text": "    opacity: 1;"
+            },
+            {
+              "line": 1169,
+              "text": "    backdrop-filter: blur(22px) saturate(0.8);"
+            },
+            {
+              "line": 1170,
+              "text": "    -webkit-backdrop-filter: blur(22px) saturate(0.8);"
+            },
+            {
+              "line": 1171,
+              "text": "  }"
+            },
+            {
+              "line": 1172,
+              "text": "  to {"
+            }
+          ]
+        },
+        {
+          "file": "src/App.css",
+          "line": 1175,
+          "excerpt": "backdrop-filter: blur(0px) saturate(1);",
+          "context": [
+            {
+              "line": 1173,
+              "text": "    opacity: 0;"
+            },
+            {
+              "line": 1174,
+              "text": "    visibility: hidden;"
+            },
+            {
+              "line": 1175,
+              "text": "    backdrop-filter: blur(0px) saturate(1);"
+            },
+            {
+              "line": 1176,
+              "text": "    -webkit-backdrop-filter: blur(0px) saturate(1);"
+            },
+            {
+              "line": 1177,
+              "text": "  }"
+            }
+          ]
+        },
+        {
+          "file": "src/App.css",
+          "line": 1176,
+          "excerpt": "-webkit-backdrop-filter: blur(0px) saturate(1);",
+          "context": [
+            {
+              "line": 1174,
+              "text": "    visibility: hidden;"
+            },
+            {
+              "line": 1175,
+              "text": "    backdrop-filter: blur(0px) saturate(1);"
+            },
+            {
+              "line": 1176,
+              "text": "    -webkit-backdrop-filter: blur(0px) saturate(1);"
+            },
+            {
+              "line": 1177,
+              "text": "  }"
+            },
+            {
+              "line": 1178,
+              "text": "}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "rule": "color/glow",
+      "category": "color",
+      "severity": "medium",
+      "message": "Ambient glow: a coloured shadow far from the element that casts it.",
+      "fix": "One float shadow for surfaces that really float; no coloured halos.",
+      "count": 2,
+      "share": 0.13333333333333333,
+      "files": ["src/App.css"],
+      "evidence": [
+        {
+          "file": "src/App.css",
+          "line": 619,
+          "excerpt": "box-shadow: 0 0 0 1px color-mix(in srgb, var(--surface) 55%, transparent);",
+          "context": [
+            {
+              "line": 617,
+              "text": "  border-radius: 50%;"
+            },
+            {
+              "line": 618,
+              "text": "  background: var(--rail-tint, var(--fg-faint));"
+            },
+            {
+              "line": 619,
+              "text": "  box-shadow: 0 0 0 1px color-mix(in srgb, var(--surface) 55%, transparent);"
+            },
+            {
+              "line": 620,
+              "text": "}"
+            },
+            {
+              "line": 621,
+              "text": ""
+            }
+          ]
+        },
+        {
+          "file": "src/App.css",
+          "line": 1283,
+          "excerpt": "box-shadow: inset 0 0 0 1px rgb(var(--surface-rgb) / 0.35);",
+          "context": [
+            {
+              "line": 1281,
+              "text": "  border-radius: 10px;"
+            },
+            {
+              "line": 1282,
+              "text": "  border: 1px solid var(--line-strong);"
+            },
+            {
+              "line": 1283,
+              "text": "  box-shadow: inset 0 0 0 1px rgb(var(--surface-rgb) / 0.35);"
+            },
+            {
+              "line": 1284,
+              "text": "}"
+            },
+            {
+              "line": 1285,
+              "text": ""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "rule": "color/gradient-surface",
+      "category": "color",
+      "severity": "low",
+      "message": "Gradient fill on a surface or button.",
+      "fix": "One solid role per surface; gradients only where they encode a value.",
+      "count": 5,
+      "share": 0.3333333333333333,
+      "files": ["src/App.css"],
+      "evidence": [
+        {
+          "file": "src/App.css",
+          "line": 651,
+          "excerpt": "background: linear-gradient(",
+          "context": [
+            {
+              "line": 649,
+              "text": "   only leans the card toward the hue; the text keeps the contrast system. */"
+            },
+            {
+              "line": 650,
+              "text": ".story {"
+            },
+            {
+              "line": 651,
+              "text": "  background: linear-gradient("
+            },
+            {
+              "line": 652,
+              "text": "    150deg,"
+            },
+            {
+              "line": 653,
+              "text": "    color-mix(in srgb, var(--section-tint, var(--accent)) 12%, var(--card)),"
+            }
+          ]
+        },
+        {
+          "file": "src/App.css",
+          "line": 928,
+          "excerpt": "background: linear-gradient(",
+          "context": [
+            {
+              "line": 926,
+              "text": "   specificity by coming later. */"
+            },
+            {
+              "line": 927,
+              "text": ".projects .project__link {"
+            },
+            {
+              "line": 928,
+              "text": "  background: linear-gradient("
+            },
+            {
+              "line": 929,
+              "text": "    160deg,"
+            },
+            {
+              "line": 930,
+              "text": "    color-mix(in srgb, var(--project-tint, var(--accent)) 10%, var(--surface)),"
+            }
+          ]
+        },
+        {
+          "file": "src/App.css",
+          "line": 1410,
+          "excerpt": "background: linear-gradient(to bottom, var(--surface) 25%, transparent);",
+          "context": [
+            {
+              "line": 1408,
+              "text": ".pop__scroll::before {"
+            },
+            {
+              "line": 1409,
+              "text": "  inset-block-start: 0;"
+            },
+            {
+              "line": 1410,
+              "text": "  background: linear-gradient(to bottom, var(--surface) 25%, transparent);"
+            },
+            {
+              "line": 1411,
+              "text": "}"
+            },
+            {
+              "line": 1412,
+              "text": ""
+            }
+          ]
+        },
+        {
+          "file": "src/App.css",
+          "line": 1415,
+          "excerpt": "background: linear-gradient(to top, var(--surface) 25%, transparent);",
+          "context": [
+            {
+              "line": 1413,
+              "text": ".pop__scroll::after {"
+            },
+            {
+              "line": 1414,
+              "text": "  inset-block-end: 0;"
+            },
+            {
+              "line": 1415,
+              "text": "  background: linear-gradient(to top, var(--surface) 25%, transparent);"
+            },
+            {
+              "line": 1416,
+              "text": "}"
+            },
+            {
+              "line": 1417,
+              "text": ""
+            }
+          ]
+        },
+        {
+          "file": "src/App.css",
+          "line": 1664,
+          "excerpt": "background: linear-gradient(135deg, var(--fg) 50%, var(--surface) 50%);",
+          "context": [
+            {
+              "line": 1662,
+              "text": ""
+            },
+            {
+              "line": 1663,
+              "text": ".accent--mono .accent__chip {"
+            },
+            {
+              "line": 1664,
+              "text": "  background: linear-gradient(135deg, var(--fg) 50%, var(--surface) 50%);"
+            },
+            {
+              "line": 1665,
+              "text": "}"
+            },
+            {
+              "line": 1666,
+              "text": ""
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "task": {
+    "goal": "Lower the AI-slop score of E:/Proyectos/faku-org/hello-faku from 28 to at most 15 (0 is human-made, 100 is all slop) by fixing the 3 tell(s) below.",
+    "rules": [
+      "One fix per tell: remove the pattern the table names, do not restyle around it.",
+      "Tokens only (handbook/DESIGN.md › Token contract); a tell that a product genuinely needs is written in its DESIGN.md, never muffled in code.",
+      "Keep the copy in the project's voice (rioplatense for products) and in its i18n catalog.",
+      "Never weaken a test or the rule to make the score go down.",
+      "Bun only; branch, commit and open a PR, never on main."
+    ],
+    "done": "wefaber-slop E:/Proyectos/faku-org/hello-faku --max-slop 15 passes, and every task below is either fixed or explained in the project's DESIGN.md.",
+    "tasks": [
+      {
+        "id": 1,
+        "rule": "components/frosted-glass",
+        "severity": "high",
+        "file": "src/App.css",
+        "line": 365,
+        "excerpt": "backdrop-filter: blur(10px);",
+        "fix": "Opaque surface role plus a hairline; blur only over media that must show through."
+      },
+      {
+        "id": 2,
+        "rule": "components/frosted-glass",
+        "severity": "high",
+        "file": "src/App.css",
+        "line": 366,
+        "excerpt": "-webkit-backdrop-filter: blur(10px);",
+        "fix": "Opaque surface role plus a hairline; blur only over media that must show through."
+      },
+      {
+        "id": 3,
+        "rule": "components/frosted-glass",
+        "severity": "high",
+        "file": "src/App.css",
+        "line": 567,
+        "excerpt": "backdrop-filter: blur(16px) saturate(1.4);",
+        "fix": "Opaque surface role plus a hairline; blur only over media that must show through."
+      },
+      {
+        "id": 4,
+        "rule": "components/frosted-glass",
+        "severity": "high",
+        "file": "src/App.css",
+        "line": 568,
+        "excerpt": "-webkit-backdrop-filter: blur(16px) saturate(1.4);",
+        "fix": "Opaque surface role plus a hairline; blur only over media that must show through."
+      },
+      {
+        "id": 5,
+        "rule": "color/glow",
+        "severity": "medium",
+        "file": "src/App.css",
+        "line": 619,
+        "excerpt": "box-shadow: 0 0 0 1px color-mix(in srgb, var(--surface) 55%, transparent);",
+        "fix": "One float shadow for surfaces that really float; no coloured halos."
+      },
+      {
+        "id": 6,
+        "rule": "color/gradient-surface",
+        "severity": "low",
+        "file": "src/App.css",
+        "line": 651,
+        "excerpt": "background: linear-gradient(",
+        "fix": "One solid role per surface; gradients only where they encode a value."
+      },
+      {
+        "id": 7,
+        "rule": "color/gradient-surface",
+        "severity": "low",
+        "file": "src/App.css",
+        "line": 928,
+        "excerpt": "background: linear-gradient(",
+        "fix": "One solid role per surface; gradients only where they encode a value."
+      },
+      {
+        "id": 8,
+        "rule": "components/frosted-glass",
+        "severity": "high",
+        "file": "src/App.css",
+        "line": 1169,
+        "excerpt": "backdrop-filter: blur(22px) saturate(0.8);",
+        "fix": "Opaque surface role plus a hairline; blur only over media that must show through."
+      },
+      {
+        "id": 9,
+        "rule": "components/frosted-glass",
+        "severity": "high",
+        "file": "src/App.css",
+        "line": 1170,
+        "excerpt": "-webkit-backdrop-filter: blur(22px) saturate(0.8);",
+        "fix": "Opaque surface role plus a hairline; blur only over media that must show through."
+      },
+      {
+        "id": 10,
+        "rule": "components/frosted-glass",
+        "severity": "high",
+        "file": "src/App.css",
+        "line": 1175,
+        "excerpt": "backdrop-filter: blur(0px) saturate(1);",
+        "fix": "Opaque surface role plus a hairline; blur only over media that must show through."
+      },
+      {
+        "id": 11,
+        "rule": "components/frosted-glass",
+        "severity": "high",
+        "file": "src/App.css",
+        "line": 1176,
+        "excerpt": "-webkit-backdrop-filter: blur(0px) saturate(1);",
+        "fix": "Opaque surface role plus a hairline; blur only over media that must show through."
+      },
+      {
+        "id": 12,
+        "rule": "color/glow",
+        "severity": "medium",
+        "file": "src/App.css",
+        "line": 1283,
+        "excerpt": "box-shadow: inset 0 0 0 1px rgb(var(--surface-rgb) / 0.35);",
+        "fix": "One float shadow for surfaces that really float; no coloured halos."
+      },
+      {
+        "id": 13,
+        "rule": "color/gradient-surface",
+        "severity": "low",
+        "file": "src/App.css",
+        "line": 1410,
+        "excerpt": "background: linear-gradient(to bottom, var(--surface) 25%, transparent);",
+        "fix": "One solid role per surface; gradients only where they encode a value."
+      },
+      {
+        "id": 14,
+        "rule": "color/gradient-surface",
+        "severity": "low",
+        "file": "src/App.css",
+        "line": 1415,
+        "excerpt": "background: linear-gradient(to top, var(--surface) 25%, transparent);",
+        "fix": "One solid role per surface; gradients only where they encode a value."
+      },
+      {
+        "id": 15,
+        "rule": "color/gradient-surface",
+        "severity": "low",
+        "file": "src/App.css",
+        "line": 1664,
+        "excerpt": "background: linear-gradient(135deg, var(--fg) 50%, var(--surface) 50%);",
+        "fix": "One solid role per surface; gradients only where they encode a value."
+      }
+    ]
+  }
+}
