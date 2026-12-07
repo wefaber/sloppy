@@ -41,6 +41,16 @@ en el navegador (localStorage); el server no guarda nada.
 Usuario `sloppy` sin shell, `ProtectSystem=strict`, `ProtectHome`, `PrivateTmp`, `NoNewPrivileges`, sin capabilities,
 `MemoryMax=512M`, `TasksMax=128`.
 
+## Diseños (`/api/image`, `/api/brands`)
+
+- **Apagado en producción**: con `SOCKET` (producción) sólo responde con `IMAGES=1`, y nginx no lo proxya (`location
+  /api/` devuelve 404). Con el modo apagado el cuerpo máximo sigue siendo 1 KiB. Abrirlo al público es una decisión
+  aparte: sharp en el proceso pesa contra `MemoryMax=512M`.
+- Prendido (local): sólo POST, hasta 30 imágenes PNG/JPG/WEBP de 20 MB, rate limit propio (4/min por IP) y una
+  puerta de un análisis a la vez. Los archivos van a un directorio temporal con nombres saneados y se borran al
+  terminar. La marca es un nombre de carpeta de `DESIGN_SYSTEMS_DIR`, nunca una ruta (`/`, `\`, `..` rechazados).
+- Errores públicos fijos; el detalle va al log.
+
 ## Abierto
 
 - `netguard` valida antes de conectar; el cierre real contra rebinding es `IPAddressDeny` (verificar en el VPS con

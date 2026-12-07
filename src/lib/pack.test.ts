@@ -1,8 +1,12 @@
 import { describe, expect, test } from 'bun:test'
+import { readFileSync } from 'node:fs'
 import {
   categoriesOf,
+  locate,
   parsePack,
   pct,
+  tasksOn,
+  tellsOn,
   verdictClass,
   verdictOf,
 } from './pack.ts'
@@ -115,4 +119,112 @@ describe('parsePack', () => {
 test('pct rounds and clamps', () => {
   expect(pct(0.664)).toBe('66%')
   expect(pct(2)).toBe('100%')
+})
+
+const imagePack = JSON.parse(
+  readFileSync(new URL('./fixtures/image-pack.json', import.meta.url), 'utf8'),
+)
+
+describe('image packs', () => {
+  test('an image pack parses: subject, images and the region of each finding', () => {
+    const parsed = parsePack(imagePack)
+    expect(parsed.subject).toBe('image')
+    expect(parsed.images?.length).toBe(4)
+    const region = parsed.tells[0]?.evidence[0]?.region
+    expect(region).toEqual({ x: 0.2, y: 0.3, w: 0.6, h: 0.4 })
+    expect(parsed.tells[0]?.evidence[0]?.line).toBe(0)
+    expect(parsed.categories.map((item) => item.category)).toContain(
+      'composition',
+    )
+  })
+
+  test('a thumbnail that is not an inline image is dropped, the design stays', () => {
+    const parsed = parsePack({
+      ...imagePack,
+      images: [
+        {
+          file: 'remote.png',
+          width: 10,
+          height: 10,
+          score: 40,
+          tells: [],
+          thumbnail: 'https://example.com/x.png',
+        },
+        {
+          file: 'inline.png',
+          width: 10,
+          height: 10,
+          score: 40,
+          tells: [],
+          thumbnail: 'data:image/png;base64,AAAA',
+        },
+      ],
+    })
+    expect(parsed.images?.[0]?.file).toBe('remote.png')
+    expect(parsed.images?.[0]?.thumbnail).toBeUndefined()
+    expect(parsed.images?.[1]?.thumbnail).toBe('data:image/png;base64,AAAA')
+  })
+
+  test('malformed image entries are dropped, the rest still renders', () => {
+    const parsed = parsePack({
+      ...imagePack,
+      images: [
+        { width: 10, height: 10, score: 40, tells: [] },
+        { file: 'bad-score.png', score: 'high', tells: [] },
+        null,
+        { file: 'ok.png', score: 20, tells: ['composition/x', 7] },
+      ],
+    })
+    expect(parsed.images).toEqual([
+      {
+        file: 'ok.png',
+        width: 0,
+        height: 0,
+        score: 20,
+        tells: ['composition/x'],
+      },
+    ])
+  })
+
+  test('a region outside the canvas is dropped, the finding stays', () => {
+    const parsed = parsePack({
+      ...imagePack,
+      tells: [
+        {
+          ...imagePack.tells[0],
+          evidence: [
+            {
+              file: 'ig-post-01.png',
+              line: 0,
+              excerpt: 'fuera',
+              region: { x: 2, y: 0, w: 1, h: 1 },
+            },
+          ],
+        },
+      ],
+    })
+    const item = parsed.tells[0]?.evidence[0]
+    expect(item?.excerpt).toBe('fuera')
+    expect(item?.region).toBeUndefined()
+  })
+
+  test('a code pack gets no subject, no images and no regions', () => {
+    const parsed = parsePack({ ...pack, scale: 'slop' })
+    expect('subject' in parsed).toBe(false)
+    expect('images' in parsed).toBe(false)
+    expect(parsed.tells[0]?.evidence[0]?.region).toBeUndefined()
+  })
+
+  test('locate shows the line only when there is one', () => {
+    expect(locate('src/App.css', 365)).toBe('src/App.css:365')
+    expect(locate('ig-post-01.png', 0)).toBe('ig-post-01.png')
+  })
+
+  test('the filter by design keeps the tells that touch it', () => {
+    const parsed = parsePack(imagePack)
+    expect(tellsOn(parsed, 'og-card.jpg').map((tell) => tell.rule)).toEqual([
+      'imagery/stock-photo',
+    ])
+    expect(tasksOn(parsed, 'linkedin-banner.png')).toHaveLength(2)
+  })
 })

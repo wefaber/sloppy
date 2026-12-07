@@ -1,8 +1,11 @@
 #!/usr/bin/env bun
-// El motor del reporte: lee una URL o un build con @wefaber/slop y devuelve el pack que la página muestra.
-// Dev: Vite proxya /api acá (vite.config.ts). Producción: sirve dist/ y la API desde el mismo proceso.
-import { existsSync } from 'node:fs'
+// El motor del reporte: lee una URL, un build o un conjunto de diseños con @wefaber/slop y devuelve el pack que la
+// página muestra. Dev: Vite proxya /api acá (vite.config.ts). Producción: sirve dist/ y la API desde el mismo proceso.
+import { existsSync, readdirSync } from 'node:fs'
+import { mkdtemp, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
 import { join, resolve, sep } from 'node:path'
+import { MAX_IMAGE_BYTES, MAX_IMAGES, planUpload } from './src/lib/upload.ts'
 import {
   Gate,
   RateLimiter,
@@ -24,12 +27,24 @@ const cache = new TtlCache<unknown>(5 * 60_000)
 const gate = new Gate(4)
 // Un re-chequeo salta la caché, pero no más de uno cada 30 s por página.
 const FRESH_AFTER = 30_000
+// Subir diseños es local por defecto: en producción (SOCKET) sólo con IMAGES=1, y nginx además tiene que abrir
+// /api/image (hoy no lo hace). Analizar imágenes es caro (sharp, memoria): no se abre al público sin decidirlo.
+const IMAGES = process.env.IMAGES === '1' || SOCKET === undefined
+const imageLimiter = new RateLimiter(4, 60_000)
+const imageGate = new Gate(1)
 const SLOP_DIR =
   process.env.SLOP_DIR ??
   'E:/Proyectos/WeFaber/herramientas/kit/packages/slop/src/index.ts'
+/** Where the brands live: one folder per brand, each with a `tokens.json`. */
+const designSystemsDir = () =>
+  process.env.DESIGN_SYSTEMS_DIR ?? 'C:/Users/Father/Pictures/DesignSystems'
+/** Every upload may be this big in total (MAX_IMAGES files of MAX_IMAGE_BYTES), plus the form around them. */
+const MAX_BODY_BYTES = MAX_IMAGES * MAX_IMAGE_BYTES + 8 * 1024 * 1024
 
 interface SlopModule {
   scanSite(options: { url: string; verifier?: unknown }): Promise<unknown>
+  /** Image mode (kit v0.5.0). Optional so an older kit answers 501 instead of crashing. */
+  checkImages?: (options: { root: string; brand?: string }) => Promise<unknown>
   fixPack(report: unknown): unknown
   localDecisionVerifier(options: { baseUrl?: string }): unknown
 }
@@ -106,13 +121,108 @@ async function analyze(target: string) {
   return slop.fixPack(report)
 }
 
-const dist = join(import.meta.dir, 'dist')
+/** Brand names: the folders under DESIGN_SYSTEMS_DIR that hold a `tokens.json`. Missing folder means none. */
+function brandNames(): string[] {
+  const dir = designSystemsDir()
+  try {
+    return readdirSync(dir, { withFileTypes: true })
+      .filter(
+        (entry) =>
+          entry.isDirectory() &&
+          !entry.name.startsWith('.') &&
+          existsSync(join(dir, entry.name, 'tokens.json')),
+      )
+      .map((entry) => entry.name)
+      .sort()
+  } catch {
+    return []
+  }
+}
+
+/** A brand is a NAME, never a path: separators and `..` are refused before anything is joined. */
+function brandDir(name: string): string | null {
+  if (name === '' || name.startsWith('.')) return null
+  if (/[\\/\0]/.test(name) || name.includes('..')) return null
+  const path = join(designSystemsDir(), name)
+  return existsSync(join(path, 'tokens.json')) ? path : null
+}
+
+/** Designs in, one pack out. The files live in a temp dir for the length of the check and are deleted after. */
+async function analyzeImages(request: Request): Promise<Response> {
+  const slop = await load()
+  if (typeof slop.checkImages !== 'function')
+    return json(
+      {
+        error:
+          'El kit no tiene el modo imagen: hace falta @wefaber/slop v0.5.0.',
+      },
+      501,
+    )
+
+  let form: FormData
+  try {
+    form = await request.formData()
+  } catch {
+    return json({ error: 'El envío no es un formulario multipart.' }, 400)
+  }
+  const files = form
+    .getAll('files')
+    .filter((value): value is File => value instanceof File)
+  const plan = planUpload(files)
+  if (plan.kind !== 'images')
+    return json(
+      {
+        error:
+          plan.kind === 'error'
+            ? plan.message
+            : `Mandá imágenes PNG, JPG o WEBP (hasta ${MAX_IMAGES}, ${MAX_IMAGE_BYTES / (1024 * 1024)} MB cada una).`,
+      },
+      400,
+    )
+
+  const brandField = form.get('brand')
+  const brand =
+    typeof brandField === 'string' && brandField.trim() !== ''
+      ? brandDir(brandField.trim())
+      : null
+  if (typeof brandField === 'string' && brandField.trim() !== '' && !brand)
+    return json(
+      {
+        error:
+          'La marca no existe o no tiene tokens.json en DESIGN_SYSTEMS_DIR.',
+      },
+      400,
+    )
+
+  const root = await mkdtemp(join(tmpdir(), 'slop-image-'))
+  try {
+    for (const [index, file] of plan.files.entries()) {
+      // the stored name keeps only safe characters and its extension: nothing from the client becomes a path
+      const safe = `${String(index + 1).padStart(2, '0')}-${file.name.replace(/[^a-zA-Z0-9._-]+/g, '-')}`
+      await Bun.write(join(root, safe), file)
+    }
+    const report = await slop.checkImages({
+      root,
+      ...(brand ? { brand } : {}),
+    })
+    return json(slop.fixPack(report))
+  } catch (error) {
+    // el detalle (rutas temporales, sharp) queda en el log, no en la respuesta
+    console.error(
+      `slop image: ${error instanceof Error ? error.message : String(error)}`,
+    )
+    return json({ error: 'No se pudieron analizar los diseños.' }, 502)
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+}
 
 const listen = SOCKET ? { unix: SOCKET } : { port: PORT, hostname: '127.0.0.1' }
 
 Bun.serve({
   ...listen,
-  maxRequestBodySize: 1024,
+  // Sin el modo imagen ningún pedido lleva cuerpo; con él, el tope es el de una tanda de diseños.
+  maxRequestBodySize: IMAGES ? MAX_BODY_BYTES : 1024,
   async fetch(request) {
     const url = new URL(request.url)
     if (url.pathname === '/api/analyze') {
@@ -146,8 +256,37 @@ Bun.serve({
         return json({ error: shown.message }, shown.status)
       }
     }
+    if (IMAGES && url.pathname === '/api/image') {
+      if (request.method !== 'POST')
+        return json({ error: 'Para analizar diseños se usa POST.' }, 405, {
+          allow: 'POST',
+        })
+      const wait = imageLimiter.check(clientKey(request.headers))
+      if (wait !== null)
+        return json(
+          { error: 'Demasiados pedidos. Probá en un momento.' },
+          429,
+          { 'retry-after': String(wait) },
+        )
+      try {
+        return await imageGate.run(() => analyzeImages(request))
+      } catch (error) {
+        if (error instanceof SafeError)
+          return json({ error: error.message }, error.status)
+        console.error(
+          `slop image: ${error instanceof Error ? error.message : String(error)}`,
+        )
+        return json({ error: 'No se pudieron analizar los diseños.' }, 502)
+      }
+    }
+    if (IMAGES && url.pathname === '/api/brands')
+      return json({ brands: brandNames() })
     if (url.pathname === '/api/health') return json({ ok: true })
+    // Otra ruta de /api (o el modo imagen apagado) es 404, nunca el index con 200.
+    if (url.pathname.startsWith('/api/'))
+      return json({ error: 'No existe.' }, 404)
 
+    const dist = join(import.meta.dir, 'dist')
     if (!existsSync(dist))
       return new Response(
         'En desarrollo la página la sirve Vite (bun dev); este proceso sólo atiende /api.',

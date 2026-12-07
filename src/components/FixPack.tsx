@@ -3,14 +3,21 @@ import { Check, Copy } from 'lucide-react'
 import { Button } from '@wefaber/ui'
 import { ShowMore } from '@/components/ShowMore'
 import { usePaged } from '@/lib/usePaged'
-import type { SlopFixPack } from '@/lib/pack'
+import { locate, tasksOn, type SlopFixPack } from '@/lib/pack'
 
 const STEP = 20
 
-/** The pack an agent reads, as text it can copy from here. */
-export function FixPack({ pack }: { pack: SlopFixPack }) {
+/** The pack an agent reads, as text it can copy from here. `image` narrows the task list; the copy is always the whole pack. */
+export function FixPack({
+  pack,
+  image = null,
+}: {
+  pack: SlopFixPack
+  image?: string | null
+}) {
   const [copied, setCopied] = useState(false)
-  const paged = usePaged(pack.task.tasks, STEP)
+  const tasks = image ? tasksOn(pack, image) : pack.task.tasks
+  const paged = usePaged(tasks, STEP)
 
   const copy = async () => {
     try {
@@ -42,9 +49,7 @@ export function FixPack({ pack }: { pack: SlopFixPack }) {
           )}
           {copied ? 'Copiado' : 'Copiar JSON'}
         </Button>
-        <span className="text-meta text-muted">
-          {pack.task.tasks.length} tarea(s)
-        </span>
+        <span className="text-meta text-muted">{tasks.length} tarea(s)</span>
       </div>
       <ol className="grid max-h-[32rem] gap-2 overflow-y-auto">
         {paged.visible.map((task) => (
@@ -53,7 +58,7 @@ export function FixPack({ pack }: { pack: SlopFixPack }) {
             className="rounded-card border border-border bg-surface-2 p-3"
           >
             <p className="font-mono text-meta text-muted">
-              {task.file}:{task.line} · {task.rule}
+              {locate(task.file, task.line)} · {task.rule}
             </p>
             <p className="mt-1 text-body">{task.fix}</p>
             <p className="mt-1 font-mono text-meta text-muted break-all">

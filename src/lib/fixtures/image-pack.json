@@ -1,0 +1,234 @@
+{
+  "generatedAt": "2026-12-06T22:00:00.000Z",
+  "tool": "@wefaber/slop@0.5.0",
+  "root": "designs",
+  "scale": "slop",
+  "subject": "image",
+  "score": 21,
+  "verdict": "Light slop",
+  "scanned": 4,
+  "verified": false,
+  "dismissed": 0,
+  "counts": {
+    "tells": 3,
+    "findings": 6
+  },
+  "categories": [
+    {
+      "category": "composition",
+      "tells": 1,
+      "findings": 2,
+      "share": 0.3333333333333333
+    },
+    {
+      "category": "imagery",
+      "tells": 1,
+      "findings": 2,
+      "share": 0.3333333333333333
+    },
+    {
+      "category": "ornament",
+      "tells": 1,
+      "findings": 2,
+      "share": 0.3333333333333333
+    }
+  ],
+  "images": [
+    {
+      "file": "ig-post-01.png",
+      "width": 1080,
+      "height": 1080,
+      "score": 40,
+      "tells": ["composition/centered-everything", "ornament/glow-blob"],
+      "thumbnail": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII="
+    },
+    {
+      "file": "og-card.jpg",
+      "width": 1200,
+      "height": 630,
+      "score": 30,
+      "tells": ["imagery/stock-photo"]
+    },
+    {
+      "file": "linkedin-banner.png",
+      "width": 1584,
+      "height": 396,
+      "score": 22,
+      "tells": ["composition/centered-everything", "imagery/stock-photo"],
+      "thumbnail": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII="
+    },
+    {
+      "file": "story-03.webp",
+      "width": 1080,
+      "height": 1920,
+      "score": 6,
+      "tells": ["ornament/glow-blob"],
+      "thumbnail": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII="
+    }
+  ],
+  "tells": [
+    {
+      "rule": "composition/centered-everything",
+      "category": "composition",
+      "severity": "medium",
+      "message": "Everything stacked on the centre axis.",
+      "fix": "Break the axis.",
+      "count": 2,
+      "share": 0.3333333333333333,
+      "files": ["ig-post-01.png", "linkedin-banner.png"],
+      "evidence": [
+        {
+          "file": "ig-post-01.png",
+          "line": 0,
+          "excerpt": "Logo, headline and button share one axis.",
+          "region": {
+            "x": 0.2,
+            "y": 0.3,
+            "w": 0.6,
+            "h": 0.4
+          }
+        },
+        {
+          "file": "linkedin-banner.png",
+          "line": 0,
+          "excerpt": "The whole banner is centred.",
+          "region": {
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        }
+      ]
+    },
+    {
+      "rule": "imagery/stock-photo",
+      "category": "imagery",
+      "severity": "high",
+      "message": "Generic stock-like render.",
+      "fix": "Use a real photo.",
+      "count": 2,
+      "share": 0.3333333333333333,
+      "files": ["linkedin-banner.png", "og-card.jpg"],
+      "evidence": [
+        {
+          "file": "linkedin-banner.png",
+          "line": 0,
+          "excerpt": "A smiling person with a laptop.",
+          "region": {
+            "x": 0.6,
+            "y": 0.1,
+            "w": 0.35,
+            "h": 0.8
+          }
+        },
+        {
+          "file": "og-card.jpg",
+          "line": 0,
+          "excerpt": "Three identical cards in a row.",
+          "region": {
+            "x": 0.05,
+            "y": 0.55,
+            "w": 0.9,
+            "h": 0.3
+          }
+        }
+      ]
+    },
+    {
+      "rule": "ornament/glow-blob",
+      "category": "ornament",
+      "severity": "low",
+      "message": "A soft glow blob behind the subject.",
+      "fix": "Remove the halo.",
+      "count": 2,
+      "share": 0.3333333333333333,
+      "files": ["ig-post-01.png", "story-03.webp"],
+      "evidence": [
+        {
+          "file": "ig-post-01.png",
+          "line": 0,
+          "excerpt": "A violet halo fills the canvas.",
+          "region": {
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        },
+        {
+          "file": "story-03.webp",
+          "line": 0,
+          "excerpt": "A soft halo behind the text.",
+          "region": {
+            "x": 0,
+            "y": 0,
+            "w": 1,
+            "h": 1
+          }
+        }
+      ]
+    }
+  ],
+  "task": {
+    "goal": "Lower the AI-slop score of these designs from 21 to at most 15.",
+    "rules": ["Fix the design in its source file."],
+    "done": "Every task is fixed.",
+    "tasks": [
+      {
+        "id": 1,
+        "rule": "composition/centered-everything",
+        "severity": "medium",
+        "file": "ig-post-01.png",
+        "line": 0,
+        "excerpt": "Logo, headline and button share one axis.",
+        "fix": "Break the axis."
+      },
+      {
+        "id": 2,
+        "rule": "composition/centered-everything",
+        "severity": "medium",
+        "file": "linkedin-banner.png",
+        "line": 0,
+        "excerpt": "The whole banner is centred.",
+        "fix": "Break the axis."
+      },
+      {
+        "id": 3,
+        "rule": "imagery/stock-photo",
+        "severity": "high",
+        "file": "linkedin-banner.png",
+        "line": 0,
+        "excerpt": "A smiling person with a laptop.",
+        "fix": "Use a real photo."
+      },
+      {
+        "id": 4,
+        "rule": "imagery/stock-photo",
+        "severity": "high",
+        "file": "og-card.jpg",
+        "line": 0,
+        "excerpt": "Three identical cards in a row.",
+        "fix": "Use a real photo."
+      },
+      {
+        "id": 5,
+        "rule": "ornament/glow-blob",
+        "severity": "low",
+        "file": "ig-post-01.png",
+        "line": 0,
+        "excerpt": "A violet halo fills the canvas.",
+        "fix": "Remove the halo."
+      },
+      {
+        "id": 6,
+        "rule": "ornament/glow-blob",
+        "severity": "low",
+        "file": "story-03.webp",
+        "line": 0,
+        "excerpt": "A soft halo behind the text.",
+        "fix": "Remove the halo."
+      }
+    ]
+  }
+}

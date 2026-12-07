@@ -1,23 +1,33 @@
 import { useRef, useState, type FormEvent } from 'react'
 import { Link2, Upload } from 'lucide-react'
 import { Button, EmptyState, Field } from '@wefaber/ui'
+import { MAX_IMAGES } from '@/lib/upload'
 
-/** The empty screen: a URL, a dropped file, or the sample. */
+const ACCEPT =
+  'application/json,.json,image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp'
+
+/** The empty screen: a URL, dropped or chosen files (a report or designs), or one of the two samples. */
 export function SourcePanel({
-  onFile,
+  onFiles,
   onUrl,
   onSample,
+  onSampleImage,
+  brands = [],
   error,
   busy = false,
 }: {
-  onFile: (file: File) => void
+  onFiles: (files: File[], brand: string) => void
   onUrl: (url: string) => void
   onSample: () => void
+  onSampleImage: () => void
+  /** Brand names from `/api/brands`. Empty (or not loaded) hides the selector. */
+  brands?: string[]
   error: string | null
   busy?: boolean
 }) {
   const input = useRef<HTMLInputElement>(null)
   const [url, setUrl] = useState('')
+  const [brand, setBrand] = useState('')
   const [over, setOver] = useState(false)
 
   const submit = (event: FormEvent) => {
@@ -39,7 +49,8 @@ export function SourcePanel({
           <code className="font-mono text-body">
             wefaber-slop . --report out
           </code>
-          ).
+          ). Un diseño (PNG, JPG o WEBP) se arrastra acá, de a hasta{' '}
+          {MAX_IMAGES}.
         </p>
       </div>
 
@@ -66,12 +77,15 @@ export function SourcePanel({
           <Link2 size={16} aria-hidden="true" />
           {busy ? 'Analizando…' : 'Analizar'}
         </Button>
-        <Button onClick={() => input.current?.click()}>
+        <Button onClick={() => input.current?.click()} disabled={busy}>
           <Upload size={16} aria-hidden="true" />
           Abrir archivo
         </Button>
         <Button variant="ghost" onClick={onSample}>
           Ver ejemplo
+        </Button>
+        <Button variant="ghost" onClick={onSampleImage}>
+          Ver ejemplo de diseño
         </Button>
       </form>
 
@@ -90,29 +104,54 @@ export function SourcePanel({
       <input
         ref={input}
         type="file"
-        accept="application/json,.json"
+        accept={ACCEPT}
+        multiple
         className="sr-only"
-        aria-label="slop-report.json"
+        aria-label="slop-report.json o imágenes de diseño"
         onChange={(event) => {
-          const file = event.target.files?.[0]
-          if (file) onFile(file)
+          const files = Array.from(event.target.files ?? [])
+          event.target.value = ''
+          if (files.length > 0) onFiles(files, brand)
         }}
       />
-      <div
-        onDragOver={(event) => {
-          event.preventDefault()
-          setOver(true)
-        }}
-        onDragLeave={() => setOver(false)}
-        onDrop={(event) => {
-          event.preventDefault()
-          setOver(false)
-          const file = event.dataTransfer.files?.[0]
-          if (file) onFile(file)
-        }}
-        className="h-14 rounded-card border border-dashed border-border"
-        aria-hidden="true"
-      />
+      <div className="flex flex-wrap items-stretch gap-2">
+        <div
+          onDragOver={(event) => {
+            event.preventDefault()
+            setOver(true)
+          }}
+          onDragLeave={() => setOver(false)}
+          onDrop={(event) => {
+            event.preventDefault()
+            setOver(false)
+            const files = Array.from(event.dataTransfer.files)
+            if (files.length > 0) onFiles(files, brand)
+          }}
+          className="grid min-h-14 min-w-0 flex-1 place-items-center rounded-card border border-dashed border-border px-4 py-3 text-center text-meta text-muted"
+        >
+          Arrastrá un slop-report.json o imágenes PNG, JPG o WEBP
+        </div>
+        {brands.length > 0 ? (
+          <div className="grid gap-1">
+            <label htmlFor="report-brand" className="text-meta text-muted">
+              Marca
+            </label>
+            <select
+              id="report-brand"
+              value={brand}
+              onChange={(event) => setBrand(event.target.value)}
+              className="h-10 rounded-control border border-border bg-surface px-3 text-body-lg text-text"
+            >
+              <option value="">Sin marca</option>
+              {brands.map((name) => (
+                <option key={name} value={name}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          </div>
+        ) : null}
+      </div>
     </EmptyState>
   )
 }
