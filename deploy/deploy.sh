@@ -75,7 +75,7 @@ mkdir -p "$dir"
 rsync -a --delete --exclude='*.test.ts' \
   "$HERE/server.ts" "$HERE/package.json" "$HERE/bun.lock" "$HERE/dist" "$dir/"
 mkdir -p "$dir/src"
-rsync -a --delete --exclude='*.test.ts' "$HERE/src" "$dir/src/"
+rsync -a --delete --exclude='*.test.ts' "$HERE/src/" "$dir/src/"
 (cd "$dir" && "$BUN" install --production --frozen-lockfile)
 
 sudo -n "$SYSTEMCTL" stop "sloppy@$new" || true
