@@ -12,6 +12,8 @@ User=sloppy
 Group=www-data
 WorkingDirectory=/srv/sloppy/%i
 # bun propio, fuera de /home (ProtectHome): ver docs/deploy.md
+# RuntimeDirectoryPreserve deja el socket tras un stop; Bun.serve no lo unlinkea y falla con EADDRINUSE.
+ExecStartPre=-/usr/bin/rm -f /run/wefaber/sloppy-%i.sock
 ExecStart=/opt/bun/bun server.ts
 Restart=on-failure
 RestartSec=2
