@@ -41,11 +41,9 @@ por el pipeline (ver "Dependencia pendiente"). Los pasos siguen acá para rehace
    Requiere el certificado del paso 5 ya emitido.
 8. **well-known**: sumar `slop.wefaber.net` a `~/deploy/wellknown/gen.py`.
 
-## Dependencia pendiente
+## Dependencia de `@wefaber/slop`
 
-El server importa `@wefaber/slop`; falta agregarlo a `package.json` (`^0.4.0`) y al `bun.lock` cuando el PR del kit
-se mergee y CI publique 0.4.0. Hasta entonces `bun install --frozen-lockfile` no lo instala y el deploy no debe
-correr.
+El server importa `@wefaber/slop`, ya declarado en `dependencies` (`^0.5.4`) y en `bun.lock`; `bun install --production --frozen-lockfile` lo instala en cada slot. `deploy.sh` copia `src/` completo (no sólo `src/server/`) porque `server.ts` importa también `src/lib/`.
 
 ## Verificar un deploy
 

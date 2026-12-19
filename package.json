@@ -1,7 +1,7 @@
 {
   "name": "sloppy",
   "private": true,
-  "version": "0.3.0",
+  "version": "0.3.1",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -17,6 +17,7 @@
     "check": "bun run typecheck && bun run lint && bun run format:check && bun run test"
   },
   "dependencies": {
+    "@wefaber/slop": "^0.5.4",
     "@wefaber/tokens": "^0.2.3",
     "@wefaber/ui": "^0.3.4",
     "animejs": "^5.0.0",

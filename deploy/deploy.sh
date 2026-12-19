@@ -2,7 +2,7 @@
 # deploy.sh — blue/green de sloppy (slop.wefaber.net). Lo corre el runner self-hosted de wefaber (usuario hermes)
 # desde el workspace ya construido (dist/ existe). Sin sudo salvo lo literal de docs/deploy.md.
 #
-#   1. elige el slot libre (blue/green) y copia ahí server.ts, src/server, dist y el lockfile
+#   1. elige el slot libre (blue/green) y copia ahí server.ts, src, dist y el lockfile
 #   2. levanta sloppy@<slot> y espera /api/health por el socket
 #   3. escribe el vhost apuntando al slot nuevo, nginx -t, reload
 #   4. prueba el origen de verdad por loopback (pagina + API); si falla, vuelve al vhost anterior
@@ -75,7 +75,7 @@ mkdir -p "$dir"
 rsync -a --delete --exclude='*.test.ts' \
   "$HERE/server.ts" "$HERE/package.json" "$HERE/bun.lock" "$HERE/dist" "$dir/"
 mkdir -p "$dir/src"
-rsync -a --delete --exclude='*.test.ts' "$HERE/src/server" "$dir/src/"
+rsync -a --delete --exclude='*.test.ts' "$HERE/src" "$dir/src/"
 (cd "$dir" && "$BUN" install --production --frozen-lockfile)
 
 sudo -n "$SYSTEMCTL" stop "sloppy@$new" || true
