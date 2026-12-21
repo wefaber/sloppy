@@ -5,7 +5,7 @@
     "": {
       "name": "slop-report",
       "dependencies": {
-        "@wefaber/slop": "^0.5.4",
+        "@wefaber/slop": "^0.6.1",
         "@wefaber/tokens": "^0.2.3",
         "@wefaber/ui": "^0.3.4",
         "animejs": "^5.0.0",
@@ -284,7 +284,7 @@
 
     "@vitejs/plugin-react": ["@vitejs/plugin-react@6.3.1", "", { "dependencies": { "@rolldown/pluginutils": "^1.1.1" }, "peerDependencies": { "@rolldown/plugin-babel": "^0.1.7 || ^0.2.0 || ^0.3.0", "babel-plugin-react-compiler": "^1.0.0", "oxc-transform-react": ">=0.152.0 <0.157.0", "vite": "^8.0.0" }, "optionalPeers": ["@rolldown/plugin-babel", "babel-plugin-react-compiler", "oxc-transform-react"] }, "sha512-kYc/mQZ8hnpFXNJXdrbm6kUbLya+V+Q5o3V2j06tR+4lVSyY9Pgx0eBw+eYTVseNUiMY2hr/3PM/EHVOYNKuHw=="],
 
-    "@wefaber/slop": ["@wefaber/slop@0.5.4", "", { "peerDependencies": { "sharp": ">=0.33.0" }, "optionalPeers": ["sharp"], "bin": { "wefaber-slop": "src/cli.ts" } }, "sha512-5caZyRpDJWI/lITiGxCPjTA8E7WsslJfkLD6l3E90iDnkJd5iY7lNaXJoqCZd2u1QvYmWPrbuokZ9KT0uM46RA=="],
+    "@wefaber/slop": ["@wefaber/slop@0.6.1", "", { "peerDependencies": { "sharp": ">=0.33.0" }, "optionalPeers": ["sharp"], "bin": { "wefaber-slop": "src/cli.ts" } }, "sha512-WXJpgQ/j/SXtFMWCQfvMwZZwNgUbjWHJjnE/PsR3lBYDnYlsxvZqAVroPMZHxpvp3Lfp2MvwLQ03AxjbUbvMLw=="],
 
     "@wefaber/tokens": ["@wefaber/tokens@0.2.3", "", { "peerDependencies": { "tailwindcss": "^4.1.0" } }, "sha512-lyetGnOSrJq4IFY5us804RNCz+30x4AVam6kn8iBdrd7H0ePyMXkXExB1Zy2fJiQ/fjRfCuYyUIq8YtrJ7/n1w=="],
 
