@@ -3,10 +3,12 @@ import babel from '@rolldown/plugin-babel'
 import tailwindcss from '@tailwindcss/vite'
 import { fileURLToPath, URL } from 'node:url'
 import { defineConfig } from 'vite'
+import { annotate } from '@wefaber/annotate'
 
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [
+    annotate(),
     tailwindcss(),
     react(),
     babel({ presets: [reactCompilerPreset()] }),

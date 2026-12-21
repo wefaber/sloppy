@@ -1,12 +1,16 @@
+import { Check } from 'runeicons-react'
 import { ShowMore } from '@/components/ShowMore'
-import { imagesByScore, verdictClass, type SlopImage } from '@/lib/pack'
+import { imagesByScore } from '@/lib/report'
+import { verdictClass } from '@/lib/pack'
+import { ICON } from '@/lib/styles'
+import type { SlopImage } from '@/lib/pack-types'
 import { usePaged } from '@/lib/usePaged'
 
 const STEP = 12
 
 /**
- * The designs of an image report, worst first. Picking one filters the tells and the evidence below to it. A design
- * without a thumbnail gets a dotted box with its file name, so the grid never has a hole in it.
+ * The designs of an image report, worst first. Picking one filters the tells and the tasks to it; picking it again
+ * clears the filter. A design without a thumbnail gets a dotted box with its file name, so the grid never has a hole.
  */
 export function ImageGrid({
   images,
@@ -33,10 +37,10 @@ export function ImageGrid({
                 type="button"
                 onClick={() => onSelect(image.file)}
                 aria-pressed={active}
-                className={`grid w-full gap-2 rounded-card border bg-surface-2 p-2 text-left ${active ? 'border-accent' : 'border-border'}`}
+                className={`grid w-full gap-2 rounded-card border bg-surface-2 p-2 text-left transition-[border-color,transform] duration-(--dur-fast) ease-standard active:scale-[0.98] ${active ? 'border-accent' : 'border-border hover:border-text/25'}`}
               >
                 <span
-                  className="block w-full overflow-hidden rounded-control border border-border bg-surface"
+                  className="relative block w-full overflow-hidden rounded-control border border-border bg-surface"
                   style={
                     image.width > 0 && image.height > 0
                       ? { aspectRatio: `${image.width} / ${image.height}` }
@@ -55,6 +59,14 @@ export function ImageGrid({
                       {image.file}
                     </span>
                   )}
+                  {active ? (
+                    <span
+                      aria-hidden="true"
+                      className="absolute top-2 right-2 grid size-6 place-items-center rounded-full bg-accent text-on-accent"
+                    >
+                      <Check size={ICON} />
+                    </span>
+                  ) : null}
                 </span>
                 <span className="font-mono text-meta break-all">
                   {image.file}
@@ -74,12 +86,7 @@ export function ImageGrid({
           )
         })}
       </ul>
-      <ShowMore
-        remaining={paged.remaining}
-        step={STEP}
-        onMore={paged.more}
-        onAll={paged.all}
-      />
+      <ShowMore paged={paged} step={STEP} />
     </div>
   )
 }

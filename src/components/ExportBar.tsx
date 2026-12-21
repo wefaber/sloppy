@@ -1,6 +1,7 @@
 import { useState } from 'react'
-import { Check, ClipboardCopy, Download } from 'lucide-react'
-import { Button } from '@wefaber/ui'
+import { Check, Clipboard, CloudDownload, FileText } from 'runeicons-react'
+import { Button, Menu, MenuItem } from '@wefaber/ui'
+import { Glyph } from '@/components/Glyph'
 import {
   briefFile,
   briefMarkdown,
@@ -8,10 +9,12 @@ import {
   download,
   jsonFile,
 } from '@/lib/export'
-import type { SlopFixPack } from '@/lib/pack'
+import type { SlopFixPack } from '@/lib/pack-types'
+import { ICON } from '@/lib/styles'
 
-/** Takes the report out of the page: three files and the brief on the clipboard. */
+/** Takes the report out of the page from a floating menu: three files and the brief on the clipboard. */
 export function ExportBar({ pack }: { pack: SlopFixPack }) {
+  const [open, setOpen] = useState(false)
   const [copied, setCopied] = useState(false)
 
   const copyBrief = async () => {
@@ -25,33 +28,50 @@ export function ExportBar({ pack }: { pack: SlopFixPack }) {
   }
 
   return (
-    <div className="grid gap-2" role="group" aria-label="Exportar el reporte">
-      <p className="text-meta text-muted">Exportar</p>
-      <div className="flex flex-wrap items-center gap-2">
-        <Button onClick={() => download(jsonFile(pack))}>
-          <Download size={16} aria-hidden="true" />
-          JSON
-        </Button>
-        <Button onClick={() => download(briefFile(pack))}>
-          <Download size={16} aria-hidden="true" />
-          Brief .md
-        </Button>
-        <Button
-          onClick={() => download(csvFile(pack))}
-          disabled={pack.task.tasks.length === 0}
+    <div className="flex items-center gap-2">
+      <span aria-live="polite" className="text-meta text-muted">
+        {copied ? 'Brief copiado' : ''}
+      </span>
+      <Menu
+        open={open}
+        onOpenChange={setOpen}
+        label="Exportar el reporte"
+        align="end"
+        trigger={(props) => (
+          <Button {...props}>
+            <Glyph icon={CloudDownload} />
+            Exportar
+          </Button>
+        )}
+      >
+        <MenuItem
+          icon={<FileText size={ICON} />}
+          hint=".json"
+          onSelect={() => download(jsonFile(pack))}
         >
-          <Download size={16} aria-hidden="true" />
-          Tareas .csv
-        </Button>
-        <Button variant="ghost" onClick={copyBrief} aria-live="polite">
-          {copied ? (
-            <Check size={16} aria-hidden="true" />
-          ) : (
-            <ClipboardCopy size={16} aria-hidden="true" />
-          )}
-          {copied ? 'Copiado' : 'Copiar brief'}
-        </Button>
-      </div>
+          Reporte JSON
+        </MenuItem>
+        <MenuItem
+          icon={<FileText size={ICON} />}
+          hint=".md"
+          onSelect={() => download(briefFile(pack))}
+        >
+          Brief en Markdown
+        </MenuItem>
+        <MenuItem
+          icon={<FileText size={ICON} />}
+          hint=".csv"
+          onSelect={() => download(csvFile(pack))}
+        >
+          Tareas en CSV
+        </MenuItem>
+        <MenuItem
+          icon={copied ? <Check size={ICON} /> : <Clipboard size={ICON} />}
+          onSelect={() => void copyBrief()}
+        >
+          Copiar brief
+        </MenuItem>
+      </Menu>
     </div>
   )
 }

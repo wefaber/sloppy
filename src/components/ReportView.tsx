@@ -1,93 +1,275 @@
-import { useState } from 'react'
-import { Button, Tile } from '@wefaber/ui'
-import { CategoryBars } from '@/components/CategoryBars'
-import { ExportBar } from '@/components/ExportBar'
+import { useEffect, useRef, useState } from 'react'
+import type { IconComponent } from 'runeicons-react'
+import {
+  ChartBar,
+  ClipboardList,
+  LayoutGrid,
+  ListFilter,
+} from 'runeicons-react'
+import {
+  BackToTop,
+  Button,
+  Chip,
+  Dock,
+  SectionTransition,
+  Tile,
+} from '@wefaber/ui'
 import { FixPack } from '@/components/FixPack'
+import { Glyph } from '@/components/Glyph'
 import { ImageGrid } from '@/components/ImageGrid'
-import { ScoreRing } from '@/components/ScoreRing'
-import { TellDetails } from '@/components/TellDetails'
-import { TellTable } from '@/components/TellTable'
-import type { SlopFixPack } from '@/lib/pack'
+import { Resumen } from '@/components/Resumen'
+import { TellDock } from '@/components/TellDock'
+import { TellsSection } from '@/components/TellsSection'
+import { tellsOn } from '@/lib/report'
+import type { SlopFixPack, SlopTell } from '@/lib/pack-types'
 
-/** The report itself, from a pack already parsed: the unit a test can render without a browser. */
-export function ReportView({ pack }: { pack: SlopFixPack }) {
-  const [image, setImage] = useState<string | null>(null)
+export type ReportSection = 'resumen' | 'imagenes' | 'tells' | 'tarea'
+
+const DOCK_WIDTH = 460
+const SECTION_IDS: ReportSection[] = ['resumen', 'imagenes', 'tells', 'tarea']
+
+const sectionFromHash = (isImage: boolean): ReportSection | null => {
+  if (typeof window === 'undefined') return null
+  const hash = window.location.hash.slice(1) as ReportSection
+  if (!SECTION_IDS.includes(hash)) return null
+  if (hash === 'imagenes' && !isImage) return null
+  return hash
+}
+
+interface SectionEntry {
+  id: ReportSection
+  label: string
+  icon: IconComponent
+  badge?: number
+}
+
+/** The report itself: a sticky section index on desktop, floating chips on a phone, and tell details in a dock. */
+export function ReportView({
+  pack,
+  initialSection,
+  initialImage = null,
+}: {
+  pack: SlopFixPack
+  initialSection?: ReportSection
+  initialImage?: string | null
+}) {
   const isImage = pack.subject === 'image'
-  const meta = [
-    `${pack.counts.tells} tells`,
-    `${pack.counts.findings} hallazgos`,
-    `${pack.scanned} ${isImage ? 'diseños' : 'archivos'}`,
-    pack.verified
-      ? `${pack.dismissed} descartados por el modelo local`
-      : 'sin verificar',
-  ].join(' · ')
+  const [section, setSection] = useState<ReportSection>(() => {
+    if (initialSection && (initialSection !== 'imagenes' || isImage))
+      return initialSection
+    return sectionFromHash(isImage) ?? 'resumen'
+  })
+  const [image, setImage] = useState<string | null>(initialImage)
+  const [selectedTell, setSelectedTell] = useState<SlopTell | null>(null)
+  const [viewport, setViewport] = useState(() =>
+    typeof window === 'undefined' ? 1280 : window.innerWidth,
+  )
+  const lastFocus = useRef<HTMLElement | null>(null)
+
+  useEffect(() => {
+    const onResize = () => setViewport(window.innerWidth)
+    window.addEventListener('resize', onResize)
+    return () => window.removeEventListener('resize', onResize)
+  }, [])
+
+  useEffect(() => {
+    const onHash = () => {
+      const next = sectionFromHash(isImage)
+      if (next) setSection(next)
+    }
+    window.addEventListener('hashchange', onHash)
+    return () => window.removeEventListener('hashchange', onHash)
+  }, [isImage])
+
+  const dockOpen = Boolean(selectedTell)
+  useEffect(() => {
+    if (!dockOpen) return
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        setSelectedTell(null)
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      lastFocus.current?.focus()
+    }
+  }, [dockOpen])
+
+  const dockWidth = Math.min(DOCK_WIDTH, viewport)
+  const visibleTells = image ? tellsOn(pack, image).length : pack.tells.length
+  const sections: SectionEntry[] = [
+    { id: 'resumen', label: 'Resumen', icon: ChartBar },
+    ...(isImage
+      ? [
+          {
+            id: 'imagenes' as const,
+            label: 'Imágenes',
+            icon: LayoutGrid,
+            badge: pack.images?.length,
+          },
+        ]
+      : []),
+    { id: 'tells', label: 'Tells', icon: ListFilter, badge: visibleTells },
+    { id: 'tarea', label: 'Tarea para un agente', icon: ClipboardList },
+  ]
+  const current = sections.find((entry) => entry.id === section) ?? sections[0]!
+
+  const go = (next: ReportSection) => {
+    setSection(next)
+    setSelectedTell(null)
+    const { pathname, search } = globalThis.location ?? {
+      pathname: '/',
+      search: '',
+    }
+    globalThis.history?.replaceState(null, '', `${pathname}${search}#${next}`)
+  }
+
+  const selectImage = (file: string) => {
+    setSelectedTell(null)
+    setImage((currentImage) => (currentImage === file ? null : file))
+  }
+
+  const openTell = (tell: SlopTell) => {
+    lastFocus.current =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null
+    setSelectedTell(tell)
+  }
+
+  const clearImage = () => {
+    setImage(null)
+    setSelectedTell(null)
+  }
 
   return (
     <>
-      <div className="grid gap-gutter lg:grid-cols-[minmax(0,340px)_minmax(0,1fr)]">
-        <Tile title="Score">
-          <ScoreRing score={pack.score} verdict={pack.verdict} />
-          <div className="mt-4 grid gap-1">
-            <p className="font-mono text-meta break-all text-muted">
-              {pack.root}
-            </p>
-            <p className="text-meta text-muted">{meta}</p>
-            <p className="text-meta text-muted">
-              {pack.tool} · {new Date(pack.generatedAt).toLocaleString('es-UY')}
-            </p>
+      <div className="grid gap-gutter lg:grid-cols-[236px_minmax(0,1fr)] lg:items-start">
+        <aside className="hidden lg:block">
+          <nav
+            aria-label="Secciones del reporte"
+            className="sticky top-5 grid gap-1 rounded-tile border border-(--tile-edge) bg-surface p-tile"
+          >
+            <p className="px-3 pb-1 text-meta text-muted">Reporte</p>
+            {sections.map((entry) => {
+              const active = entry.id === section
+              return (
+                <button
+                  key={entry.id}
+                  type="button"
+                  onClick={() => go(entry.id)}
+                  aria-current={active ? 'page' : undefined}
+                  className={`flex min-h-9 items-center gap-2 rounded-control px-3 py-2 text-left text-body transition-colors duration-(--dur-fast) pointer-coarse:min-h-11 ${
+                    active
+                      ? 'bg-text/8 font-medium text-text'
+                      : 'text-muted hover:bg-text/8 hover:text-text'
+                  }`}
+                >
+                  <Glyph icon={entry.icon} />
+                  <span className="min-w-0 flex-1">{entry.label}</span>
+                  {entry.badge != null ? (
+                    <span className="font-mono text-meta text-muted tabular-nums">
+                      {entry.badge}
+                    </span>
+                  ) : null}
+                </button>
+              )
+            })}
+          </nav>
+        </aside>
+
+        <div className="grid min-w-0 gap-gutter">
+          <nav
+            aria-label="Secciones del reporte"
+            className="sticky top-0 z-20 -mx-4 border-b border-border bg-bg sm:-mx-6 lg:hidden"
+          >
+            <div
+              role="tablist"
+              className="flex gap-1.5 overflow-x-auto py-2.5 [scrollbar-width:none]"
+            >
+              {sections.map((entry) => (
+                <Chip
+                  key={entry.id}
+                  role="tab"
+                  selected={entry.id === section}
+                  aria-controls="reporte-seccion"
+                  onClick={() => go(entry.id)}
+                  className="gap-1.5 font-sans text-body"
+                >
+                  <Glyph icon={entry.icon} size={14} />
+                  {entry.label}
+                </Chip>
+              ))}
+            </div>
+          </nav>
+
+          {image ? (
+            <div
+              role="status"
+              className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-card border border-accent/50 bg-accent/8 px-4 py-2.5 text-body"
+            >
+              <p className="min-w-0 flex-1">
+                Viendo sólo{' '}
+                <span className="font-mono text-meta break-all">{image}</span>
+              </p>
+              <Button variant="ghost" onClick={clearImage}>
+                Ver todas
+              </Button>
+            </div>
+          ) : null}
+
+          <div id="reporte-seccion" role="tabpanel" aria-label={current.label}>
+            <SectionTransition id={section} lift={false}>
+              {section === 'resumen' ? <Resumen pack={pack} /> : null}
+              {section === 'imagenes' && isImage ? (
+                <Tile title="Imágenes">
+                  <p className="mb-3 max-w-[65ch] text-body text-muted">
+                    Peor primero. Tocá un diseño para ver sólo sus tells y su
+                    tarea; tocá de nuevo para ver todo.
+                  </p>
+                  <ImageGrid
+                    images={pack.images ?? []}
+                    selected={image}
+                    onSelect={selectImage}
+                  />
+                </Tile>
+              ) : null}
+              {section === 'tells' ? (
+                <Tile title="Tells">
+                  <TellsSection
+                    pack={pack}
+                    image={image}
+                    onOpenTell={openTell}
+                  />
+                </Tile>
+              ) : null}
+              {section === 'tarea' ? (
+                <Tile title="Tarea para un agente">
+                  <FixPack pack={pack} image={image} />
+                </Tile>
+              ) : null}
+            </SectionTransition>
           </div>
-          <div className="mt-4">
-            <ExportBar pack={pack} />
-          </div>
-        </Tile>
-        <Tile title="Por categoría">
-          <CategoryBars pack={pack} />
-        </Tile>
+        </div>
       </div>
 
-      {isImage ? (
-        <Tile title="Imágenes">
-          <p className="mb-3 text-body text-muted">
-            Peor primero. Tocá un diseño para ver sólo sus tells y su evidencia.
-          </p>
-          <ImageGrid
-            images={pack.images ?? []}
-            selected={image}
-            onSelect={setImage}
+      <Dock open={dockOpen} width={dockWidth}>
+        {selectedTell ? (
+          <TellDock
+            pack={pack}
+            tell={selectedTell}
+            image={image}
+            onClose={() => setSelectedTell(null)}
           />
-        </Tile>
-      ) : null}
+        ) : null}
+      </Dock>
 
-      {image ? (
-        <div
-          role="status"
-          className="flex flex-wrap items-center gap-3 text-body text-muted"
-        >
-          <p>
-            Viendo sólo <span className="font-mono text-meta">{image}</span>
-          </p>
-          <Button variant="ghost" onClick={() => setImage(null)}>
-            Ver todas
-          </Button>
-        </div>
-      ) : null}
-
-      <Tile title="Tells">
-        <TellTable pack={pack} image={image} />
-      </Tile>
-
-      <Tile title="Qué lo dispara">
-        <p className="mb-3 text-body text-muted">
-          {isImage
-            ? 'La región de cada hallazgo marcada sobre el diseño.'
-            : 'La línea exacta de cada tell, con dos de contexto.'}
-        </p>
-        <TellDetails pack={pack} image={image} />
-      </Tile>
-
-      <Tile title="Tarea para un agente">
-        <FixPack pack={pack} image={image} />
-      </Tile>
+      <BackToTop
+        label="Volver arriba"
+        right={dockOpen && viewport > DOCK_WIDTH ? dockWidth + 24 : 24}
+      />
     </>
   )
 }

@@ -2,14 +2,12 @@ import { describe, expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import {
   categoriesOf,
-  locate,
   parsePack,
   pct,
-  tasksOn,
-  tellsOn,
   verdictClass,
   verdictOf,
 } from './pack.ts'
+import { locate, tasksOn, tellsOn } from './report.ts'
 
 const pack = {
   generatedAt: '2026-12-05T22:40:00.000Z',

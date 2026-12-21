@@ -1,8 +1,11 @@
 @import 'tailwindcss';
 @import '@wefaber/tokens/themes/forest.css';
 @import '@wefaber/tokens/theme.css';
-
 @source "../node_modules/@wefaber/ui";
+
+@import '@fontsource-variable/geist/index.css';
+@import '@fontsource-variable/geist-mono/index.css';
+@import '@fontsource-variable/archivo/index.css';
 
 html,
 body,
@@ -11,5 +14,16 @@ body,
 }
 
 body {
+  margin: 0;
   background: var(--bg);
+}
+
+p {
+  text-wrap: pretty;
+}
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
 }

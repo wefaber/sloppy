@@ -2,9 +2,10 @@ import { describe, expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { ReportView } from '@/components/ReportView'
-import { TellDetails } from '@/components/TellDetails'
+import { TellDock } from '@/components/TellDock'
 import { TellTable } from '@/components/TellTable'
 import { parsePack } from '@/lib/pack'
+import { tellsOn } from '@/lib/report'
 
 const pack = parsePack(
   JSON.parse(
@@ -26,7 +27,30 @@ describe('ReportView', () => {
     expect(html).toContain(String(pack.score))
     expect(html).toContain(pack.verdict)
     expect(html).toContain(`${pack.counts.tells} tells`)
+    expect(html).toContain('Exportar')
   })
+
+  test('splits the report into sections, one rendered at a time', () => {
+    expect(html).toContain('Secciones del reporte')
+    expect(html).toContain('Resumen')
+    expect(html).toContain('Tells')
+    expect(html).toContain('Tarea para un agente')
+    expect(html).not.toContain('Copiar JSON')
+  })
+
+  test('the category chart carries the share of every group', () => {
+    for (const category of pack.categories) {
+      expect(html).toContain(
+        `${category.findings} · ${Math.round(category.share * 100)}%`,
+      )
+    }
+  })
+})
+
+describe('Tells section', () => {
+  const html = renderToStaticMarkup(
+    <ReportView pack={pack} initialSection="tells" />,
+  )
 
   test('shows every tell with its severity in words, not only colour', () => {
     for (const tell of pack.tells) {
@@ -36,15 +60,32 @@ describe('ReportView', () => {
     expect(html).toMatch(/Alta|Media|Baja/)
   })
 
-  test('shows the line that fired each tell', () => {
-    const first = pack.tells.find((tell) => tell.evidence.length > 0)
-    const evidence = first?.evidence[0]
-    expect(evidence).toBeDefined()
-    if (evidence) {
-      expect(html).toContain(`${evidence.file}:${evidence.line}`)
-      expect(html).toContain(evidence.excerpt.slice(0, 24))
-    }
+  test('filters sit above the table and every row opens its evidence', () => {
+    expect(html).toContain('Filtrar por severidad')
+    expect(html).toContain('Buscar en regla, fix o archivo')
+    expect(html).toContain(`Ver evidencia de ${pack.tells[0]!.rule}`)
   })
+})
+
+describe('TellDock', () => {
+  const first = pack.tells.find((tell) => tell.evidence.length > 0)!
+  const evidence = first.evidence[0]!
+  const html = renderToStaticMarkup(
+    <TellDock pack={pack} tell={first} onClose={() => {}} />,
+  )
+
+  test('shows the line that fired the tell with its file and fix', () => {
+    expect(html).toContain(`${evidence.file}:${evidence.line}`)
+    expect(html).toContain(evidence.excerpt.slice(0, 24))
+    expect(html).toContain(first.rule)
+    expect(html).toContain(first.fix)
+  })
+})
+
+describe('Tarea section', () => {
+  const html = renderToStaticMarkup(
+    <ReportView pack={pack} initialSection="tarea" />,
+  )
 
   test('carries the agent task', () => {
     expect(html).toContain(pack.task.goal)
@@ -55,13 +96,13 @@ describe('ReportView', () => {
   })
 })
 
-describe('ReportView with a big report', () => {
+describe('big reports', () => {
   const tells = Array.from({ length: 120 }, (_, index) => ({
-    ...pack.tells[0],
+    ...pack.tells[0]!,
     rule: `color/tell-${index}`,
   }))
   const tasks = Array.from({ length: 900 }, (_, index) => ({
-    ...pack.task.tasks[0],
+    ...pack.task.tasks[0]!,
     id: index + 1,
   }))
   const big = {
@@ -69,22 +110,26 @@ describe('ReportView with a big report', () => {
     tells,
     task: { ...pack.task, tasks },
   }
-  const html = renderToStaticMarkup(<ReportView pack={big} />)
 
-  test('renders a page of each list, not all of it', () => {
+  test('renders a page of tells, not all of them', () => {
+    const html = renderToStaticMarkup(
+      <ReportView pack={big} initialSection="tells" />,
+    )
     expect(html).toContain('color/tell-0')
     expect(html).not.toContain('color/tell-119')
-    expect((html.match(/<li /g) ?? []).length).toBeLessThan(120)
+    expect(html).toContain('Faltan 110')
+    expect((html.match(/<tr>/g) ?? []).length).toBeLessThan(40)
   })
 
-  test('says how many are left and offers more', () => {
-    expect(html).toContain('Mostrar')
-    expect(html).toContain('Faltan 110')
+  test('renders a page of tasks and says how many are left', () => {
+    const html = renderToStaticMarkup(
+      <ReportView pack={big} initialSection="tarea" />,
+    )
     expect(html).toContain('Faltan 880')
   })
 })
 
-describe('ReportView with an image report', () => {
+describe('image reports', () => {
   const images = parsePack(
     JSON.parse(
       readFileSync(
@@ -93,12 +138,15 @@ describe('ReportView with an image report', () => {
       ),
     ),
   )
-  const html = renderToStaticMarkup(<ReportView pack={images} />)
+  const summary = renderToStaticMarkup(<ReportView pack={images} />)
+  const gallery = renderToStaticMarkup(
+    <ReportView pack={images} initialSection="imagenes" />,
+  )
 
-  test('says designs instead of files and has the Imágenes tile', () => {
-    expect(html).toContain(`${images.scanned} diseños`)
-    expect(html).not.toContain(`${images.scanned} archivos`)
-    expect(html).toContain('Imágenes')
+  test('says designs instead of files and has the Imágenes section', () => {
+    expect(summary).toContain(`${images.scanned} diseños`)
+    expect(summary).not.toContain(`${images.scanned} archivos`)
+    expect(gallery).toContain('Imágenes')
   })
 
   test('lists the designs worst first', () => {
@@ -107,28 +155,45 @@ describe('ReportView with an image report', () => {
       'og-card.jpg',
       'linkedin-banner.png',
       'story-03.webp',
-    ].map((file) => html.indexOf(`>${file}<`))
+    ].map((file) => gallery.indexOf(`>${file}<`))
     expect(order.every((index) => index > -1)).toBe(true)
     expect([...order].sort((a, b) => a - b)).toEqual(order)
   })
 
+  test('no design is selected at first, so nothing is filtered', () => {
+    expect(gallery).not.toContain('Viendo sólo')
+    expect(summary).not.toContain('Viendo sólo')
+  })
+
+  test('a design without a thumbnail gets a dotted box with its name', () => {
+    expect(gallery).toContain('border-dotted')
+    expect(gallery).toContain('og-card.jpg')
+  })
+
   test('draws the region of a finding as an outlined box, in percent', () => {
     // ig-post-01.png, centered-everything: x 20 %, y 30 %, 60 % by 40 %
+    const tell = images.tells.find((entry) =>
+      entry.evidence.some(
+        (item) => item.file === 'ig-post-01.png' && item.region?.x === 0.2,
+      ),
+    )!
+    const html = renderToStaticMarkup(
+      <TellDock pack={images} tell={tell} onClose={() => {}} />,
+    )
     expect(html).toContain('left:20%;top:30%;width:60%;height:40%')
     expect(html).toContain('border-2')
   })
 
   test('a whole-canvas region draws no box', () => {
+    const tell = images.tells.find((entry) =>
+      entry.evidence.some(
+        (item) => item.file === 'ig-post-01.png' && item.region?.x === 0,
+      ),
+    )!
+    const html = renderToStaticMarkup(
+      <TellDock pack={images} tell={tell} onClose={() => {}} />,
+    )
     expect(html).not.toContain('left:0%;top:0%;width:100%;height:100%')
-  })
-
-  test('no design is selected at first, so nothing is filtered', () => {
-    expect(html).not.toContain('Viendo sólo')
-  })
-
-  test('a design without a thumbnail gets a dotted box with its name', () => {
-    expect(html).toContain('border-dotted')
-    expect(html).toContain('og-card.jpg')
   })
 
   test('a selected design narrows the tells and the evidence to it', () => {
@@ -139,15 +204,21 @@ describe('ReportView with an image report', () => {
     expect(only).toContain('composition/centered-everything')
     expect(only).not.toContain('ornament/glow-blob')
 
-    const details = renderToStaticMarkup(
-      <TellDetails pack={images} image="og-card.jpg" />,
+    const tell = tellsOn(images, 'og-card.jpg')[0]!
+    const dock = renderToStaticMarkup(
+      <TellDock
+        pack={images}
+        tell={tell}
+        image="og-card.jpg"
+        onClose={() => {}}
+      />,
     )
     // og-card.jpg's three-up finding: the box is drawn, the other design's evidence is not
-    expect(details).toContain('left:5%;top:55%;width:90%;height:30%')
-    expect(details).not.toContain('left:20%;top:30%')
+    expect(dock).toContain('left:5%;top:55%;width:90%;height:30%')
+    expect(dock).not.toContain('left:20%;top:30%')
   })
 
-  test('the code report has no Imágenes tile', () => {
+  test('the code report has no Imágenes section', () => {
     const code = renderToStaticMarkup(<ReportView pack={pack} />)
     expect(code).not.toContain('Imágenes')
   })
