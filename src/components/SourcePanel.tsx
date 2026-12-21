@@ -1,12 +1,24 @@
 import { useRef, useState, type FormEvent } from 'react'
-import { Link2, Upload } from 'lucide-react'
-import { Button, EmptyState, Field } from '@wefaber/ui'
-import { MAX_IMAGES } from '@/lib/upload'
+import { CloudUpload, Link2 } from 'runeicons-react'
+import { Button, EmptyState, Field, Tile } from '@wefaber/ui'
+import { Glyph } from '@/components/Glyph'
+import { resolveReportUrl } from '@/lib/source'
+import { MAX_IMAGES, MAX_IMAGE_BYTES } from '@/lib/upload'
 
 const ACCEPT =
   'application/json,.json,image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp'
+const MAX_MB = Math.round(MAX_IMAGE_BYTES / (1024 * 1024))
 
-/** The empty screen: a URL, dropped or chosen files (a report or designs), or one of the two samples. */
+const urlIssue = (value: string): string | null => {
+  try {
+    resolveReportUrl(value, 'http://localhost')
+    return null
+  } catch (cause) {
+    return cause instanceof Error ? cause.message : 'No parece una URL.'
+  }
+}
+
+/** The empty screen: a URL, dropped or chosen files (a report or designs), the brand, and the two samples. */
 export function SourcePanel({
   onFiles,
   onUrl,
@@ -14,6 +26,7 @@ export function SourcePanel({
   onSampleImage,
   brands = [],
   error,
+  onDismissError,
   busy = false,
 }: {
   onFiles: (files: File[], brand: string) => void
@@ -23,98 +36,144 @@ export function SourcePanel({
   /** Brand names from `/api/brands`. Empty (or not loaded) hides the selector. */
   brands?: string[]
   error: string | null
+  onDismissError?: () => void
   busy?: boolean
 }) {
   const input = useRef<HTMLInputElement>(null)
   const [url, setUrl] = useState('')
   const [brand, setBrand] = useState('')
   const [over, setOver] = useState(false)
+  const [touched, setTouched] = useState(false)
+  const [issue, setIssue] = useState<string | null>(null)
+
+  const trimmed = url.trim()
+  const shownIssue = issue ?? (touched && trimmed ? urlIssue(trimmed) : null)
+  const shownError = shownIssue ?? error
+  const invalid = Boolean(shownIssue || error)
 
   const submit = (event: FormEvent) => {
     event.preventDefault()
-    if (url.trim()) onUrl(url.trim())
+    if (busy) return
+    setTouched(true)
+    if (!trimmed) {
+      setIssue('Pegá la URL de la página o del reporte, o abrí un archivo.')
+      document.getElementById('report-url')?.focus()
+      return
+    }
+    const nextIssue = urlIssue(trimmed)
+    if (nextIssue) {
+      setIssue(nextIssue)
+      document.getElementById('report-url')?.focus()
+      return
+    }
+    setIssue(null)
+    onUrl(trimmed)
   }
 
   return (
-    <EmptyState className={`grid gap-4 ${over ? 'border-accent' : ''}`}>
-      <div className="grid gap-1">
-        <p className="text-body-lg text-text">
-          Pegá la URL de una página y la analiza.
-        </p>
-        <p className="text-body">
-          <code className="font-mono text-body">wefaber.net</code> lee el HTML y
-          el CSS que sirve. Si la URL termina en{' '}
+    <Tile title="Analizar">
+      <div className="grid gap-5">
+        <p className="max-w-[68ch] text-body text-muted">
+          Pegá la URL de una página y lee su HTML y CSS. Si la URL termina en{' '}
           <code className="font-mono text-body">.json</code>, lee ese reporte
           tal cual (se genera con{' '}
           <code className="font-mono text-body">
             wefaber-slop . --report out
           </code>
-          ). Un diseño (PNG, JPG o WEBP) se arrastra acá, de a hasta{' '}
-          {MAX_IMAGES}.
+          ). También podés arrastrar un reporte o diseños en PNG, JPG o WEBP.
         </p>
-      </div>
 
-      <form
-        onSubmit={submit}
-        className="flex flex-wrap items-end gap-2"
-        aria-busy={busy}
-      >
-        <div className="grid min-w-0 flex-1 gap-1">
-          <label htmlFor="report-url" className="text-meta text-muted">
+        <form
+          className="grid gap-2"
+          onSubmit={submit}
+          aria-busy={busy}
+          noValidate
+        >
+          <label htmlFor="report-url" className="text-body font-medium">
             URL de la página o del reporte
           </label>
-          <Field
-            id="report-url"
-            value={url}
-            onChange={(event) => setUrl(event.target.value)}
-            placeholder="wefaber.net"
-            invalid={Boolean(error)}
-            autoComplete="off"
-            spellCheck={false}
+          <div className="flex flex-wrap items-start gap-2">
+            <Field
+              id="report-url"
+              className="min-w-0 flex-1"
+              value={url}
+              onChange={(event) => {
+                const next = event.target.value
+                setUrl(next)
+                if (error) onDismissError?.()
+                setIssue(touched && next.trim() ? urlIssue(next.trim()) : null)
+              }}
+              onBlur={() => {
+                setTouched(true)
+                setIssue(trimmed ? urlIssue(trimmed) : null)
+              }}
+              placeholder="wefaber.net"
+              invalid={invalid}
+              aria-describedby="url-summary"
+              autoComplete="off"
+              spellCheck={false}
+            />
+            <Button type="submit" variant="primary">
+              <Glyph icon={Link2} />
+              {busy ? 'Analizando…' : 'Analizar'}
+            </Button>
+          </div>
+          <div
+            id="url-summary"
+            aria-live="polite"
+            className="flex min-h-5 flex-wrap items-center gap-x-2 gap-y-1"
+          >
+            {shownError ? (
+              <>
+                <p className="text-body text-danger" role="alert">
+                  {shownError}
+                </p>
+                {error && trimmed ? (
+                  <Button
+                    variant="ghost"
+                    onClick={() => onUrl(trimmed)}
+                    disabled={busy}
+                  >
+                    Reintentar
+                  </Button>
+                ) : null}
+              </>
+            ) : (
+              <p className="text-meta text-muted">
+                {trimmed
+                  ? 'Enter para analizar la URL.'
+                  : 'Falta la URL o el archivo.'}
+              </p>
+            )}
+          </div>
+        </form>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <input
+            ref={input}
+            type="file"
+            accept={ACCEPT}
+            multiple
+            className="sr-only"
+            aria-label="slop-report.json o imágenes de diseño"
+            onChange={(event) => {
+              const files = Array.from(event.target.files ?? [])
+              event.target.value = ''
+              if (files.length > 0) onFiles(files, brand)
+            }}
           />
+          <Button onClick={() => input.current?.click()} disabled={busy}>
+            <Glyph icon={CloudUpload} />
+            Abrir archivo
+          </Button>
+          <Button variant="ghost" onClick={onSample}>
+            Ver ejemplo
+          </Button>
+          <Button variant="ghost" onClick={onSampleImage}>
+            Ver ejemplo de diseño
+          </Button>
         </div>
-        <Button type="submit" variant="primary" disabled={busy}>
-          <Link2 size={16} aria-hidden="true" />
-          {busy ? 'Analizando…' : 'Analizar'}
-        </Button>
-        <Button onClick={() => input.current?.click()} disabled={busy}>
-          <Upload size={16} aria-hidden="true" />
-          Abrir archivo
-        </Button>
-        <Button variant="ghost" onClick={onSample}>
-          Ver ejemplo
-        </Button>
-        <Button variant="ghost" onClick={onSampleImage}>
-          Ver ejemplo de diseño
-        </Button>
-      </form>
 
-      <div aria-live="polite">
-        {error ? (
-          <p className="text-body text-danger">{error}</p>
-        ) : (
-          <p className="text-meta text-muted">
-            {url.trim()
-              ? 'Enter para analizar la URL.'
-              : 'Falta la URL o el archivo.'}
-          </p>
-        )}
-      </div>
-
-      <input
-        ref={input}
-        type="file"
-        accept={ACCEPT}
-        multiple
-        className="sr-only"
-        aria-label="slop-report.json o imágenes de diseño"
-        onChange={(event) => {
-          const files = Array.from(event.target.files ?? [])
-          event.target.value = ''
-          if (files.length > 0) onFiles(files, brand)
-        }}
-      />
-      <div className="flex flex-wrap items-stretch gap-2">
         <div
           onDragOver={(event) => {
             event.preventDefault()
@@ -127,20 +186,33 @@ export function SourcePanel({
             const files = Array.from(event.dataTransfer.files)
             if (files.length > 0) onFiles(files, brand)
           }}
-          className="grid min-h-14 min-w-0 flex-1 place-items-center rounded-card border border-dashed border-border px-4 py-3 text-center text-meta text-muted"
         >
-          Arrastrá un slop-report.json o imágenes PNG, JPG o WEBP
+          <EmptyState
+            className={`grid justify-items-center gap-1 text-center transition-colors duration-(--dur-fast) ${
+              over ? 'border-accent bg-surface-2' : ''
+            }`}
+          >
+            <Glyph icon={CloudUpload} size={20} />
+            <p className="text-body text-text">
+              Arrastrá un slop-report.json o diseños PNG, JPG o WEBP
+            </p>
+            <p className="text-meta">
+              Hasta {MAX_IMAGES} diseños, {MAX_MB} MB cada uno. Si preferís, usá
+              Abrir archivo.
+            </p>
+          </EmptyState>
         </div>
+
         {brands.length > 0 ? (
-          <div className="grid gap-1">
-            <label htmlFor="report-brand" className="text-meta text-muted">
+          <div className="grid max-w-xs gap-1">
+            <label htmlFor="report-brand" className="text-body font-medium">
               Marca
             </label>
             <select
               id="report-brand"
               value={brand}
               onChange={(event) => setBrand(event.target.value)}
-              className="h-10 rounded-control border border-border bg-surface px-3 text-body-lg text-text"
+              className="h-10 w-full rounded-control border border-border bg-surface px-3 text-body-lg text-text"
             >
               <option value="">Sin marca</option>
               {brands.map((name) => (
@@ -149,9 +221,12 @@ export function SourcePanel({
                 </option>
               ))}
             </select>
+            <p className="text-meta text-muted">
+              Si elegís una marca, el análisis de diseños usa sus tokens.
+            </p>
           </div>
         ) : null}
       </div>
-    </EmptyState>
+    </Tile>
   )
 }

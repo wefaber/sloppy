@@ -1,12 +1,7 @@
-import {
-  SEVERITY_BORDER,
-  isWholeCanvas,
-  locate,
-  pct,
-  type SlopEvidence,
-  type SlopImage,
-  type SlopSeverity,
-} from '@/lib/pack'
+import { locate, isWholeCanvas } from '@/lib/report'
+import { pct } from '@/lib/pack'
+import { SEVERITY_BORDER } from '@/lib/severity'
+import type { SlopEvidence, SlopImage, SlopSeverity } from '@/lib/pack-types'
 import { ShowMore } from './ShowMore'
 import { usePaged } from '@/lib/usePaged'
 
@@ -33,7 +28,7 @@ export function Evidence({
       </p>
     )
   return (
-    <div className="grid gap-3">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-3">
       {paged.visible.map((item) =>
         item.line === 0 ? (
           <ImageEvidence
@@ -43,7 +38,7 @@ export function Evidence({
             severity={severity}
           />
         ) : (
-          <div key={`${item.file}:${item.line}`}>
+          <div key={`${item.file}:${item.line}`} className="min-w-0">
             <p className="mb-1 font-mono text-meta text-muted">
               {locate(item.file, item.line)}
             </p>
@@ -70,12 +65,7 @@ export function Evidence({
           </div>
         ),
       )}
-      <ShowMore
-        remaining={paged.remaining}
-        step={STEP}
-        onMore={paged.more}
-        onAll={paged.all}
-      />
+      <ShowMore paged={paged} step={STEP} />
     </div>
   )
 }
@@ -100,7 +90,7 @@ function ImageEvidence({
       ? { aspectRatio: `${image.width} / ${image.height}` }
       : { aspectRatio: '4 / 3' }
   return (
-    <div className="grid gap-2">
+    <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2">
       <p className="font-mono text-meta break-all text-muted">{item.file}</p>
       <div
         className={`relative max-w-full ${image?.thumbnail ? 'w-fit' : 'w-full max-w-md'}`}
@@ -109,6 +99,7 @@ function ImageEvidence({
           <img
             src={image.thumbnail}
             alt={item.file}
+            loading="lazy"
             className="block h-auto max-h-[28rem] w-auto max-w-full rounded-control border border-border"
           />
         ) : (

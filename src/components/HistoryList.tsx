@@ -1,13 +1,9 @@
-import { RefreshCw, Trash2 } from 'lucide-react'
+import { RefreshCw, Trash2 } from 'runeicons-react'
 import { Button, Tile } from '@wefaber/ui'
+import { Glyph } from '@/components/Glyph'
 import { ShowMore } from '@/components/ShowMore'
-import {
-  ageLabel,
-  deltaLabel,
-  scoreDelta,
-  type HistoryEntry,
-  type HistorySource,
-} from '@/lib/history'
+import { ageLabel, deltaLabel, scoreDelta } from '@/lib/history-view'
+import type { HistoryEntry, HistorySource } from '@/lib/history-types'
 import { verdictClass } from '@/lib/pack'
 import { usePaged } from '@/lib/usePaged'
 
@@ -33,23 +29,30 @@ export function HistoryList({
   if (sources.length === 0) return null
 
   return (
-    <Tile title="Historial">
-      <p className="mb-3 text-body text-muted">
+    <Tile
+      title="Historial"
+      actions={
+        <span className="text-meta text-muted tabular-nums">
+          {sources.length} fuente(s)
+        </span>
+      }
+    >
+      <p className="mb-4 max-w-[65ch] text-body text-muted">
         Lo que ya se leyó queda guardado en este navegador. Abrir un reporte no
-        vuelve a pedirlo; Re-chequear sí, y suma un chequeo nuevo.
+        lo vuelve a pedir; Re-chequear sí, y suma un chequeo nuevo.
       </p>
-      <ul className="grid gap-2">
+      <ul className="grid gap-3">
         {paged.visible.map((row) => {
           const pack = row.latest.pack
           const busy = busySource === row.source
           return (
             <li
               key={row.source}
-              className="grid gap-2 rounded-card border border-border bg-surface-2 p-3"
+              className="grid gap-3 rounded-card border border-border bg-surface-2 p-4"
             >
               <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                 <span
-                  className={`text-h3 font-semibold tabular-nums ${verdictClass(pack.score)}`}
+                  className={`font-mono text-h2 font-semibold tabular-nums ${verdictClass(pack.score)}`}
                 >
                   {pack.score}
                 </span>
@@ -58,7 +61,7 @@ export function HistoryList({
                   {row.source}
                 </span>
               </div>
-              <p className="text-meta text-muted">
+              <p className="text-meta text-muted tabular-nums">
                 {ageLabel(row.latest.savedAt)} · {row.count} chequeo(s) ·{' '}
                 {deltaLabel(scoreDelta(entries, row.latest))}
               </p>
@@ -66,16 +69,16 @@ export function HistoryList({
                 <Button onClick={() => onOpen(row.latest)}>Abrir</Button>
                 {row.kind === 'url' ? (
                   <Button onClick={() => onRecheck(row.source)} disabled={busy}>
-                    <RefreshCw size={16} aria-hidden="true" />
+                    <Glyph icon={RefreshCw} />
                     {busy ? 'Analizando…' : 'Re-chequear'}
                   </Button>
                 ) : null}
                 <Button
-                  variant="ghost"
+                  variant="danger"
                   onClick={() => onRemove(row.source)}
                   aria-label={`Quitar ${row.source} del historial`}
                 >
-                  <Trash2 size={16} aria-hidden="true" />
+                  <Glyph icon={Trash2} />
                   Quitar
                 </Button>
               </div>
@@ -83,13 +86,8 @@ export function HistoryList({
           )
         })}
       </ul>
-      <div className="mt-2">
-        <ShowMore
-          remaining={paged.remaining}
-          step={STEP}
-          onMore={paged.more}
-          onAll={paged.all}
-        />
+      <div className="mt-3">
+        <ShowMore paged={paged} step={STEP} />
       </div>
     </Tile>
   )

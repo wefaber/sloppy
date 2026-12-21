@@ -1,12 +1,12 @@
+import { Eye } from 'runeicons-react'
+import { IconButton } from '@wefaber/ui'
+import { SeverityTag } from '@/components/SeverityTag'
 import { ShowMore } from '@/components/ShowMore'
+import { pct } from '@/lib/pack'
+import { tellsOn } from '@/lib/report'
+import { BODY_CELL, HEAD_CELL, ICON } from '@/lib/styles'
+import type { SlopFixPack, SlopTell } from '@/lib/pack-types'
 import { usePaged } from '@/lib/usePaged'
-import {
-  SEVERITY_CLASS,
-  SEVERITY_LABEL,
-  pct,
-  tellsOn,
-  type SlopFixPack,
-} from '@/lib/pack'
 
 /** One row per tell: what it is, how much it weighs and how it gets fixed. */
 const STEP = 10
@@ -14,11 +14,16 @@ const STEP = 10
 export function TellTable({
   pack,
   image = null,
+  rows,
+  onOpenTell,
 }: {
   pack: SlopFixPack
   image?: string | null
+  /** Already filtered rows; when absent, the pack (or the selected design) is the source. */
+  rows?: SlopTell[]
+  onOpenTell?: (tell: SlopTell) => void
 }) {
-  const tells = image ? tellsOn(pack, image) : pack.tells
+  const tells = rows ?? (image ? tellsOn(pack, image) : pack.tells)
   const paged = usePaged(tells, STEP)
   if (tells.length === 0)
     return (
@@ -29,65 +34,59 @@ export function TellTable({
       </p>
     )
   return (
-    <div className="grid gap-2">
-      <div className="max-h-[28rem] overflow-auto">
-        <table className="w-full border-collapse text-body">
+    <div className="grid gap-3">
+      <div className="max-h-[32rem] overflow-auto rounded-card border border-border">
+        <table className="w-full min-w-[620px] border-collapse text-body [&_tr:last-child_td]:border-b-0">
           <thead>
-            <tr className="sticky top-0 bg-surface text-left text-caption tracking-[0.08em] uppercase text-muted">
-              <th
-                scope="col"
-                className="border-b border-border py-2 pr-3 font-medium"
-              >
+            <tr>
+              <th scope="col" className={HEAD_CELL}>
                 Tell
               </th>
-              <th
-                scope="col"
-                className="border-b border-border py-2 pr-3 font-medium"
-              >
+              <th scope="col" className={HEAD_CELL}>
                 Severidad
               </th>
-              <th
-                scope="col"
-                className="border-b border-border py-2 pr-3 font-medium"
-              >
+              <th scope="col" className={HEAD_CELL}>
                 Hallazgos
               </th>
-              <th
-                scope="col"
-                className="border-b border-border py-2 font-medium"
-              >
+              <th scope="col" className={HEAD_CELL}>
                 Fix
               </th>
+              {onOpenTell ? (
+                <th scope="col" className={`${HEAD_CELL} w-px`}>
+                  <span className="sr-only">Evidencia</span>
+                </th>
+              ) : null}
             </tr>
           </thead>
           <tbody>
             {paged.visible.map((tell) => (
-              <tr key={tell.rule} className="align-top">
-                <td className="border-b border-border py-2 pr-3 font-mono text-meta whitespace-nowrap">
+              <tr key={tell.rule}>
+                <td className={`${BODY_CELL} font-mono text-meta`}>
                   {tell.rule}
                 </td>
-                <td className="border-b border-border py-2 pr-3">
-                  <span
-                    className={`inline-flex rounded-full border px-2 py-0.5 text-caption ${SEVERITY_CLASS[tell.severity] ?? SEVERITY_CLASS.low}`}
-                  >
-                    {SEVERITY_LABEL[tell.severity] ?? tell.severity}
-                  </span>
+                <td className={BODY_CELL}>
+                  <SeverityTag severity={tell.severity} />
                 </td>
-                <td className="border-b border-border py-2 pr-3 tabular-nums whitespace-nowrap">
+                <td className={`${BODY_CELL} whitespace-nowrap tabular-nums`}>
                   {tell.count} · {pct(tell.share)}
                 </td>
-                <td className="border-b border-border py-2">{tell.fix}</td>
+                <td className={BODY_CELL}>{tell.fix}</td>
+                {onOpenTell ? (
+                  <td className={`${BODY_CELL} w-px`}>
+                    <IconButton
+                      label={`Ver evidencia de ${tell.rule}`}
+                      icon={<Eye size={ICON} />}
+                      variant="ghost"
+                      onClick={() => onOpenTell(tell)}
+                    />
+                  </td>
+                ) : null}
               </tr>
             ))}
           </tbody>
         </table>
       </div>
-      <ShowMore
-        remaining={paged.remaining}
-        step={STEP}
-        onMore={paged.more}
-        onAll={paged.all}
-      />
+      <ShowMore paged={paged} step={STEP} />
     </div>
   )
 }

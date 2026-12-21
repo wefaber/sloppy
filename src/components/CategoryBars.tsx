@@ -1,4 +1,6 @@
-import { categoriesOf, pct, type SlopFixPack } from '@/lib/pack'
+import { CategoryBar, ChartCard, Tile } from '@wefaber/ui'
+import { categoriesOf, pct } from '@/lib/pack'
+import type { SlopFixPack } from '@/lib/pack-types'
 
 const LABEL: Record<string, string> = {
   color: 'Color',
@@ -12,37 +14,58 @@ const LABEL: Record<string, string> = {
   ornament: 'Ornamento',
 }
 
-/** Where the findings pile up, as a share of the whole. */
+/** Charts cap series at five: the rest is grouped as "Otros" and stays readable in the legend. */
+const MAX_SERIES = 5
+
+/** Where the findings pile up, as a share of the whole, in the house ChartCard. */
 export function CategoryBars({ pack }: { pack: SlopFixPack }) {
   const categories = categoriesOf(pack)
   if (categories.length === 0)
     return (
-      <p className="text-body text-muted">No hay hallazgos por categoría.</p>
+      <Tile title="Por categoría">
+        <p className="text-body text-muted">No hay hallazgos por categoría.</p>
+      </Tile>
     )
+
+  const named = categories.map((entry) => ({
+    name: LABEL[entry.category] ?? entry.category,
+    findings: entry.findings,
+    share: entry.share,
+  }))
+  const rest = named.slice(MAX_SERIES - 1)
+  const slices =
+    named.length <= MAX_SERIES
+      ? named
+      : [
+          ...named.slice(0, MAX_SERIES - 1),
+          {
+            name: 'Otros',
+            findings: rest.reduce((total, item) => total + item.findings, 0),
+            share: rest.reduce((total, item) => total + item.share, 0),
+          },
+        ]
+
   return (
-    <ul className="grid gap-3">
-      {categories.map((entry) => (
-        <li
-          key={entry.category}
-          className="grid grid-cols-[110px_1fr_64px] items-center gap-3 max-sm:grid-cols-[84px_1fr_52px]"
-        >
-          <span className="text-body">
-            {LABEL[entry.category] ?? entry.category}
-          </span>
-          <span
-            className="h-2 overflow-hidden rounded-full bg-surface-2"
-            aria-hidden="true"
-          >
-            <span
-              className="block h-full rounded-full bg-accent"
-              style={{ width: pct(entry.share) }}
-            />
-          </span>
-          <span className="text-right text-meta text-muted tabular-nums">
-            {entry.findings} · {pct(entry.share)}
-          </span>
-        </li>
-      ))}
-    </ul>
+    <ChartCard
+      title="Por categoría"
+      kpis={[
+        { label: 'Hallazgos', value: pack.counts.findings },
+        { label: 'Tells', value: pack.counts.tells },
+      ]}
+      legend={slices.map((slice) => ({
+        name: slice.name,
+        value: `${slice.findings} · ${pct(slice.share)}`,
+      }))}
+      className="max-w-none!"
+    >
+      <CategoryBar
+        className="w-full"
+        label="Hallazgos por categoría"
+        categories={slices.map((slice) => ({
+          name: slice.name,
+          value: slice.findings,
+        }))}
+      />
+    </ChartCard>
   )
 }

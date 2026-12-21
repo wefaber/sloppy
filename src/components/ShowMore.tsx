@@ -1,30 +1,29 @@
-import { ChevronDown } from 'lucide-react'
+import { ChevronDown } from 'runeicons-react'
 import { Button } from '@wefaber/ui'
+import { Glyph } from '@/components/Glyph'
 
 export function ShowMore({
-  remaining,
+  paged,
   step,
-  onMore,
-  onAll,
 }: {
-  remaining: number
+  paged: { remaining: number; more: () => void; all: () => void }
   step: number
-  onMore: () => void
-  onAll: () => void
 }) {
-  if (remaining <= 0) return null
+  if (paged.remaining <= 0) return null
   return (
     <div className="flex flex-wrap items-center gap-2 pt-1">
-      <Button onClick={onMore}>
-        <ChevronDown size={16} aria-hidden="true" />
-        Mostrar {Math.min(step, remaining)} más
+      <Button onClick={paged.more}>
+        <Glyph icon={ChevronDown} />
+        Mostrar {Math.min(step, paged.remaining)} más
       </Button>
-      {remaining > step ? (
-        <Button variant="ghost" onClick={onAll}>
+      {paged.remaining > step ? (
+        <Button variant="ghost" onClick={paged.all}>
           Mostrar todos
         </Button>
       ) : null}
-      <span className="text-meta text-muted">Faltan {remaining}</span>
+      <span className="text-meta text-muted tabular-nums">
+        Faltan {paged.remaining}
+      </span>
     </div>
   )
 }

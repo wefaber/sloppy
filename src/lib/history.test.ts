@@ -4,17 +4,19 @@ import {
   HISTORY_KEY,
   MAX_ENTRIES,
   MAX_PER_SOURCE,
-  ageLabel,
-  deltaLabel,
-  forSource,
   loadHistory,
   makeEntry,
   record,
   removeSource,
   saveHistory,
+} from './history.ts'
+import {
+  ageLabel,
+  deltaLabel,
+  forSource,
   scoreDelta,
   sourcesOf,
-} from './history.ts'
+} from './history-view.ts'
 import { parsePack } from './pack.ts'
 
 const base = parsePack(

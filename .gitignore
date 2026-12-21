@@ -22,3 +22,6 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# scratch local del proyecto (no commitear)
+/_scratch/

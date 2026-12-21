@@ -12,44 +12,63 @@ La misma vista sirve para dos fuentes: una página (HTML + CSS tal como los sirv
 ## Reporte de diseños
 
 Un pack con `subject: "image"` usa la misma pantalla con un cambio: el tile **Score** dice "N diseños" en vez de
-archivos, y aparece el tile **Imágenes** entre Score/Categoría y Tells.
+archivos, y aparece la sección **Imágenes** entre Resumen y Tells.
 
 - **Imágenes**: grilla de miniaturas, peor score primero (`verdictClass`, la misma banda que el score principal). Cada
   diseño muestra su nombre, su score y cuántos tells tiene. Sin miniatura, una caja punteada con el nombre. Paginada con
   `Mostrar N más`.
-- **Filtrar**: tocar un diseño lo marca (`aria-pressed`) y filtra Tells, Qué lo dispara y la Tarea a ese diseño. Debajo
-  del tile, una franja dice "Viendo sólo <diseño>" con **Ver todas**, que limpia el filtro. El filtro no pisa el
-  pack: Copiar JSON y Exportar siguen siendo el reporte completo.
+- **Filtrar**: tocar un diseño lo marca (`aria-pressed` y un tilde) y filtra Tells y la Tarea a ese diseño; tocarlo de
+  nuevo, o **Ver todas**, limpia el filtro. Debajo del header, una franja dice "Viendo sólo <diseño>" con **Ver todas**.
+  El filtro no pisa el pack: Copiar JSON y Exportar siguen siendo el reporte completo.
 - **Región**: cada evidencia de un diseño muestra la miniatura con el área del hallazgo marcada: borde de 2 px en el
   color de la severidad (`border-danger`, `border-warning`, `border-muted`), sin relleno, en % del lienzo. Una región
   `{0,0,1,1}` (todo el lienzo) no dibuja caja. El nombre del archivo va sin `:0`.
 - **Sin líneas**: un hallazgo de imagen no tiene línea. Las tareas y el CSV muestran `archivo`, sin `:0`; en el CSV la
   columna `line` queda vacía.
 
-## Tema
+## Tema y fuentes
 
-`forest` (`@wefaber/tokens/themes/forest.css`), oscuro por defecto y claro con `data-theme="light"` (lo cambia el
-botón de tema, guardado en `localStorage`). Es una herramienta, no un producto: se lee sentado frente al código.
+`forest` (`@wefaber/tokens/themes/forest.css`, tokens v0.3), oscuro por defecto y claro con `data-theme="light"` (lo
+cambia el botón de tema, guardado en `localStorage`; un script en `index.html` lo aplica antes del primer render y el
+`meta theme-color` sale de `--bg`). Fuentes self-hosted con `@fontsource-variable/*`: Geist (UI), Geist Mono (código y
+números) y Archivo (títulos). Primitivos de `@wefaber/ui` v0.7 e iconos de `runeicons-react`. Es una herramienta, no un
+producto: se lee sentado frente al código.
 
-## Pantalla única
+## Pantalla
 
-Una sola vista, cuatro tiles (cinco con un reporte de diseños, ver arriba):
+Un encabezado con la marca, **Cerrar reporte** y el botón de tema; abajo, una barra con la fuente, la antigüedad, la
+diferencia contra el chequeo anterior y **Re-chequear**. El reporte en sí son secciones con un índice fijo a la
+izquierda en desktop (`sticky`, `aria-current="page"`) o chips con `role="tab"` pegados arriba en el teléfono; se ve
+una sección por vez (`SectionTransition`, sin lift) y la URL guarda la sección (`#resumen`, `#tells`, `#tarea`,
+`#imagenes`):
 
-1. **Score** — el número y el veredicto, con el anillo que sólo lo representa. Debajo, el repo, los conteos y con qué
-   se verificó.
-2. **Por categoría** — barra y porcentaje de hallazgos por grupo; el orden es por peso, no alfabético.
-3. **Tells** — tabla: tell, severidad, hallazgos con su porcentaje y el fix. La severidad va con palabra, no sólo
-   color.
-4. **Qué lo dispara** — un `details` por tell con la línea exacta marcada y dos de contexto.
-5. **Tarea para un agente** — las reglas que no puede romper, la condición de listo y una tarjeta por hallazgo.
+1. **Resumen** — tile Score (anillo, veredicto, escala, fuente, conteos, tool y fecha) con el menú flotante
+   **Exportar**, y la tarjeta **Por categoría** de `@wefaber/ui` (`ChartCard` con `CategoryBar`, KPIs y leyenda; máximo
+   cinco porciones, el resto va como "Otros", ordenadas por peso).
+2. **Imágenes** (sólo reportes de diseños) — grilla filtrable.
+3. **Tells** — filtros arriba del contenido: chips por severidad con conteo y un campo de búsqueda por regla, fix o
+   archivo; la línea dice cuántos tells quedan. Tabla paginada: tell, severidad en palabra, hallazgos con porcentaje,
+   fix y un botón de evidencia por fila. Sin coincidencias: caja punteada con **Limpiar filtros**.
+4. **Tarea para un agente** — las reglas que no puede romper, la condición de listo, **Copiar JSON** (primario) y una
+   tarjeta por hallazgo, paginadas y con scroll propio.
+
+## Evidencia en el dock
+
+El botón de evidencia de un tell abre un `Dock` a la derecha (460 px; en el teléfono cubre el ancho), flotando sobre
+la página sin mover el contenido: severidad, mensaje, fix y **Qué lo dispara** (la línea exacta marcada, o la región
+sobre el diseño). Cierra con la X o con Esc y devuelve el foco al botón que lo abrió; `BackToTop` se corre a la
+izquierda mientras el dock está abierto.
 
 ## Estados
 
-- **Vacío**: caja punteada con el campo de URL, el arrastre y dos acciones (Abrir archivo, Ver ejemplo). Debajo del
-  campo, un resumen vivo dice qué falta ("Falta la URL o el archivo."), como en cualquier formulario de la casa.
-- **Leyendo**: el botón de URL dice "Leyendo…" y el formulario queda `aria-busy`.
-- **Error**: en rojo bajo el campo, con la causa y la acción (URL que no existe, sin CORS, JSON de otro formato).
-  El campo queda `aria-invalid`; nunca una página a medias.
+- **Vacío**: tile **Analizar** centrado, con el campo de URL y su etiqueta, validación mientras se escribe y al salir
+  del campo, y un resumen vivo que dice qué falta ("Falta la URL o el archivo."). Debajo, las acciones (Abrir archivo,
+  Ver ejemplo, Ver ejemplo de diseño), la caja punteada de arrastre (con el botón como alternativa de teclado) y el
+  selector de **Marca** cuando hay marcas. El pie dice dónde corre el análisis y que el historial queda en el navegador.
+- **Leyendo**: el botón dice "Analizando…" y el formulario queda `aria-busy`; el envío no se deshabilita, se ignora
+  mientras hay una lectura en curso.
+- **Error**: en rojo bajo el campo, con la causa y la acción (**Reintentar** cuando hay URL); el campo queda
+  `aria-invalid`; nunca una página a medias.
 
 ## Escala
 
@@ -66,26 +85,30 @@ el navegador se llena, se descarta el más viejo). Es de sólo agregar: **Re-che
 no pisa el anterior. Pegar una URL ya vista abre el guardado sin pedirla otra vez. La pantalla vacía lista las fuentes
 (score, antigüedad, cuántos chequeos, **Abrir** / **Re-chequear** / **Quitar**); en un reporte, la barra de la fuente
 dice "hace X" y si mejoró o empeoró contra el chequeo anterior, con la lista de chequeos para abrir cualquiera. Un
-archivo se guarda pero no se puede re-chequear (no hay de dónde volver a leerlo). El ejemplo no se guarda.
+archivo se guarda pero no se puede re-chequear (no hay de dónde volver a leerlo). Los ejemplos no se guardan.
 
 ## Exportar
 
-En el tile de Score: **JSON** (el pack tal cual), **Brief .md** (lo mismo que `slop-fix.md`), **Tareas .csv** (una fila por
-hallazgo) y **Copiar brief**. Todo se genera en el navegador; no sube nada.
+En el tile de Score, el botón **Exportar** abre un `Menu` flotante: **Reporte JSON** (el pack tal cual), **Brief en
+Markdown** (lo mismo que `slop-fix.md`), **Tareas en CSV** (una fila por hallazgo) y **Copiar brief** (anuncia "Brief
+copiado" en un `aria-live`). Todo se genera en el navegador; no sube nada.
 
 ## Listas largas
 
-Tells, evidencia y tareas se muestran de a una página (`Mostrar N más` / `Mostrar todos`, con cuántos faltan), y las
-listas que más crecen (tabla de tells, tareas) tienen alto máximo con scroll propio. Un reporte de cientos de hallazgos
-no alarga la página.
+Tells, evidencia, imágenes y tareas se muestran de a una página (`Mostrar N más` / `Mostrar todos`, con cuántos
+faltan), y las listas que más crecen (tabla de tells, tareas) tienen alto máximo con scroll propio. Un reporte de
+cientos de hallazgos no alarga la página.
 
 ## Forma
 
-Radio concéntrico (regla de la casa: interno = externo − padding): tile `rounded-tile` > tarjeta `rounded-card` >
-bloque de código dentro de una tarjeta `rounded-control`. Pills y barras, `rounded-full`. La severidad se escribe
-con mayúscula inicial: Alta, Media, Baja.
+Radio concéntrico (regla de la casa): tile `rounded-tile` > tarjeta `rounded-card` > bloque de código dentro de una
+tarjeta `rounded-control`. Pills y barras, `rounded-full`. La severidad se escribe con mayúscula inicial: Alta, Media,
+Baja. Los radios vienen de `@wefaber/tokens`; `wefaber-quality.config.ts` silencia `tokens/radius-off-ladder` con el
+motivo de que el escáner estático no lee `@import` de `node_modules`.
 
 ## Accesibilidad
 
-Contraste AA con los tokens del tema; severidad con etiqueta además de color; `summary` nativo para la evidencia;
-el botón de copiar anuncia "Copiado" en un `aria-live`; foco visible heredado de `@wefaber/tokens`.
+Contraste AA con los tokens del tema; severidad con etiqueta además de color; `aria-current` en el índice y chips
+`role="tab"` en el teléfono; `aria-pressed` en los diseños; foco visible heredado de `@wefaber/tokens`; el dock y los
+menús cierran con Esc; los conteos filtrados y las copias se anuncian en `aria-live`; `MotionConfig reducedMotion="user"`
+y `LazyMotion` envuelven la app.

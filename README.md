@@ -10,6 +10,9 @@ wefaber-slop . --report out     # en el repo que querés mirar
 bun dev                         # acá, y pegás la URL o arrastrás out/slop-report.json
 ```
 
+En `bun dev`, `@wefaber/annotate` agrega la capa de anotación (`Alt+Shift+A`): marcás cualquier elemento, escribís
+una nota y se exporta a `fixes/annotations/<proyecto>/<timestamp>.json` o `.md`. Sólo corre en dev (`apply: "serve"`).
+
 ## Qué se le puede dar
 
 - **Una página**: `wefaber.net` (o `https://jobit.uy/`). El server lee el HTML y los CSS del mismo origen y corre los
@@ -47,6 +50,14 @@ marca.
 En producción el server importa `@wefaber/slop` de `node_modules`; para trabajar contra el checkout del kit,
 `SLOP_DIR=<ruta>/packages/slop/src/index.ts`. `SLOP_VERIFY=0` apaga el modelo local.
 
+## Pantalla
+
+Un reporte se lee por secciones con índice fijo a la izquierda (o chips arriba en el teléfono): **Resumen** (score,
+veredicto, categorías en `ChartCard`/`CategoryBar` y el menú **Exportar**), **Imágenes** en reportes de diseños, **Tells**
+(filtros por severidad, búsqueda y tabla) y **Tarea para un agente**. La evidencia de cada tell (la línea exacta o la
+región marcada sobre el diseño) se abre en un `Dock` a la derecha; Esc lo cierra. La sección queda en la URL
+(`#resumen`, `#tells`, `#tarea`, `#imagenes`). Ver [DESIGN.md](DESIGN.md).
+
 ## Historial
 
 Lo ya leído queda en el navegador: abrirlo de nuevo no lo vuelve a pedir, y **Re-chequear** suma un chequeo nuevo
@@ -54,9 +65,9 @@ con la diferencia de score contra el anterior.
 
 ## Exportar
 
-JSON, brief en Markdown y tareas en CSV desde el tile de Score, o el brief al portapapeles. `audit --only slop`
-de `_tools/audit` deja un `slop-report.json` por proyecto en `E:\Proyectos\_scratch\slop-report\<org>__<repo>\`
-para abrir acá.
+JSON, brief en Markdown y tareas en CSV desde el menú **Exportar** del tile de Score, o el brief al portapapeles.
+`audit --only slop` de `_tools/audit` deja un `slop-report.json` por proyecto en
+`E:\Proyectos\_scratch\slop-report\<org>__<repo>\` para abrir acá.
 
 ## Contrato
 
@@ -73,7 +84,8 @@ miniatura que no sea `data:image/` se descarta; un diseño malformado se descart
 
 ## Scripts
 
-`bun dev` · `bun run build` · `bun run check` (typecheck + lint + formato + tests) · `bun run lint` · `bun run format`.
+`bun dev` · `bun run build` · `bun run check` (typecheck + lint + formato + tests) · `bun run lint` · `bun run format`
+· `audit` (slop + calidad de código; `wefaber-quality.config.ts` explica el único mute).
 `bun run api` levanta el motor; sin él, las páginas y los reportes por URL no se analizan (los `.json` sí se leen).
 
 ## Producción

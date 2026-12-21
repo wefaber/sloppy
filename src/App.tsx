@@ -1,58 +1,47 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Moon, Sun } from 'lucide-react'
-import { Button } from '@wefaber/ui'
+import { Moon, Sun } from 'runeicons-react'
+import { Button, IconButton } from '@wefaber/ui'
 import { HistoryList } from '@/components/HistoryList'
 import { ReportView } from '@/components/ReportView'
 import { SourceHistory } from '@/components/SourceHistory'
 import { SourcePanel } from '@/components/SourcePanel'
 import {
-  forSource,
+  imageError,
+  readReportFile,
+  reportError,
+  requestBrands,
+  requestImagePack,
+  requestPack,
+} from '@/lib/client'
+import {
   loadHistory,
   makeEntry,
   record,
   removeSource,
   saveHistory,
-  sourcesOf,
-  type HistoryEntry,
 } from '@/lib/history'
+import { forSource, sourcesOf } from '@/lib/history-view'
+import type { HistoryEntry } from '@/lib/history-types'
 import { parsePack } from '@/lib/pack'
-import {
-  isPackUrl,
-  resolveReportUrl,
-  searchFor,
-  urlFromSearch,
-} from '@/lib/source'
+import { resolveReportUrl, searchFor, urlFromSearch } from '@/lib/source'
+import { ICON } from '@/lib/styles'
 import { planUpload, type UploadPlan } from '@/lib/upload'
 
 const THEME_KEY = 'slop-report:theme'
-const URL_KEY = 'slop-report:url'
-const LOAD_TIMEOUT = 15_000
-const ANALYZE_TIMEOUT = 60_000
-const UPLOAD_TIMEOUT = 180_000
-/** The bundled examples: they open, they are not remembered. Root-relative, so they are read as paths, not as hosts. */
+/** The bundled examples: they open, they are not remembered. Root-relative, so they are read as paths, not hosts. */
 const SAMPLES = ['/sample-slop-report.json', '/sample-image-report.json']
 
-const readError = (error: unknown) =>
-  error instanceof TypeError
-    ? 'No se pudo leer: revisá la URL, que el archivo exista y que el servidor permita CORS.'
-    : error instanceof Error
-      ? error.message
-      : 'No se pudo leer el archivo.'
-
-const uploadError = (error: unknown) =>
-  error instanceof TypeError
-    ? 'No se pudo subir: el servidor no responde. Revisá que esté corriendo (bun api).'
-    : error instanceof Error
-      ? error.message
-      : 'No se pudo analizar las imágenes.'
-
-const serverError = async (response: Response) => {
-  try {
-    const body = (await response.json()) as { error?: string }
-    return body.error ?? `El análisis falló (${response.status}).`
-  } catch {
-    return `El análisis falló (${response.status}).`
+const paintThemeColor = () => {
+  const root = document.documentElement
+  const value = getComputedStyle(root).getPropertyValue('--bg').trim()
+  if (!value) return
+  let meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')
+  if (!meta) {
+    meta = document.createElement('meta')
+    meta.name = 'theme-color'
+    document.head.append(meta)
   }
+  meta.content = value
 }
 
 export default function App() {
@@ -72,8 +61,14 @@ export default function App() {
   const [brands, setBrands] = useState<string[]>([])
 
   useEffect(() => {
-    document.documentElement.dataset.theme = light ? 'light' : 'dark'
-    globalThis.localStorage?.setItem(THEME_KEY, light ? 'light' : 'dark')
+    const root = document.documentElement
+    root.dataset.theme = light ? 'light' : 'dark'
+    try {
+      globalThis.localStorage?.setItem(THEME_KEY, light ? 'light' : 'dark')
+    } catch {
+      /* sin almacenamiento: el tema vale para esta pestaña */
+    }
+    paintThemeColor()
   }, [light])
 
   const commit = useCallback((next: HistoryEntry[]) => {
@@ -84,11 +79,12 @@ export default function App() {
   const show = useCallback((entry: HistoryEntry) => {
     setCurrent(entry)
     setError(null)
+    const hash = globalThis.location?.hash ?? ''
     globalThis.history?.replaceState(
       null,
       '',
       entry.kind === 'url'
-        ? searchFor(entry.source)
+        ? `${searchFor(entry.source)}${hash}`
         : (globalThis.location?.pathname ?? '/'),
     )
   }, [])
@@ -113,28 +109,16 @@ export default function App() {
           show(saved)
           return
         }
-        const response = isPackUrl(url)
-          ? await fetch(url, {
-              signal: AbortSignal.timeout(LOAD_TIMEOUT),
-              cache: 'no-store',
-            })
-          : await fetch(
-              `/api/analyze?url=${encodeURIComponent(url)}${fresh ? '&fresh=1' : ''}`,
-              { signal: AbortSignal.timeout(ANALYZE_TIMEOUT) },
-            )
-        if (!response.ok)
-          throw new Error(
-            isPackUrl(url)
-              ? `El servidor respondió ${response.status}.`
-              : await serverError(response),
-          )
-        const entry = makeEntry(url, 'url', parsePack(await response.json()))
+        const entry = makeEntry(
+          url,
+          'url',
+          parsePack(await requestPack(url, fresh)),
+        )
         if (!SAMPLES.some((sample) => url.endsWith(sample)))
           commit(record(historyRef.current, entry))
-        globalThis.localStorage?.setItem(URL_KEY, url)
         show(entry)
       } catch (cause) {
-        setError(readError(cause))
+        setError(reportError(cause))
         // a failed re-check keeps the report on screen; a failed first read has none to keep
       } finally {
         setBusy(false)
@@ -150,12 +134,12 @@ export default function App() {
         const entry = makeEntry(
           file.name,
           'file',
-          parsePack(JSON.parse(await file.text())),
+          parsePack(await readReportFile(file)),
         )
         commit(record(historyRef.current, entry))
         show(entry)
       } catch (cause) {
-        setError(readError(cause))
+        setError(reportError(cause))
       }
     },
     [commit, show],
@@ -168,22 +152,17 @@ export default function App() {
       setBusySource(null)
       setError(null)
       try {
-        const form = new FormData()
-        for (const file of files) form.append('files', file, file.name)
-        if (brand) form.append('brand', brand)
-        const response = await fetch('/api/image', {
-          method: 'POST',
-          body: form,
-          signal: AbortSignal.timeout(UPLOAD_TIMEOUT),
-        })
-        if (!response.ok) throw new Error(await serverError(response))
         const name =
           files.length === 1 ? files[0].name : `${files.length} diseños`
-        const entry = makeEntry(name, 'file', parsePack(await response.json()))
+        const entry = makeEntry(
+          name,
+          'file',
+          parsePack(await requestImagePack(files, brand)),
+        )
         commit(record(historyRef.current, entry))
         show(entry)
       } catch (cause) {
-        setError(uploadError(cause))
+        setError(imageError(cause))
       } finally {
         setBusy(false)
       }
@@ -212,16 +191,14 @@ export default function App() {
     (source: string) => commit(removeSource(historyRef.current, source)),
     [commit],
   )
-
-  // the brand list is optional: without it the selector stays hidden and designs still analyze without a brand
-  useEffect(() => {
-    fetch('/api/brands', { cache: 'no-store' })
-      .then((response) => (response.ok ? response.json() : null))
-      .then((body: { brands?: unknown } | null) => {
-        if (body && Array.isArray(body.brands))
-          setBrands(body.brands.filter((name) => typeof name === 'string'))
-      })
-      .catch(() => setBrands([]))
+  const closeReport = useCallback(() => {
+    setCurrent(null)
+    setError(null)
+    globalThis.history?.replaceState(
+      null,
+      '',
+      globalThis.location?.pathname ?? '/',
+    )
   }, [])
 
   useEffect(() => {
@@ -231,88 +208,86 @@ export default function App() {
     if (fromQuery) void open(fromQuery)
   }, [open])
 
+  useEffect(() => {
+    void requestBrands().then(setBrands)
+  }, [])
+
   return (
-    <main className="mx-auto grid max-w-[1180px] gap-gutter p-4 sm:p-6">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-h1 font-semibold">AI slop</h1>
-          <p className="text-body text-muted">
-            Analiza una página o lee un reporte, y muestra la línea que lo
-            dispara.
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          {pack ? (
-            <Button
-              onClick={() => {
-                setCurrent(null)
-                setError(null)
-                globalThis.history?.replaceState(
-                  null,
-                  '',
-                  globalThis.location?.pathname ?? '/',
-                )
-              }}
-            >
-              Cerrar reporte
-            </Button>
-          ) : null}
-          <Button
-            variant="ghost"
-            onClick={() => setLight((value) => !value)}
-            aria-pressed={light}
-          >
-            {light ? (
-              <Moon size={16} aria-hidden="true" />
-            ) : (
-              <Sun size={16} aria-hidden="true" />
-            )}
-            {light ? 'Tema oscuro' : 'Tema claro'}
-          </Button>
+    <div className="min-h-svh">
+      <header className="border-b border-border bg-bg">
+        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center gap-3 px-4 py-3 sm:px-6">
+          <h1 className="flex min-w-0 flex-1 items-baseline gap-2">
+            <span className="font-display text-h2 font-bold tracking-tight">
+              sloppy
+            </span>
+            <span className="hidden truncate text-meta font-normal text-muted sm:inline">
+              AI slop · qué tell lo dispara y cómo se arregla
+            </span>
+          </h1>
+          <div className="flex items-center gap-2">
+            {pack ? (
+              <Button onClick={closeReport}>Cerrar reporte</Button>
+            ) : null}
+            <IconButton
+              label={light ? 'Usar tema oscuro' : 'Usar tema claro'}
+              icon={light ? <Moon size={ICON} /> : <Sun size={ICON} />}
+              onClick={() => setLight((value) => !value)}
+            />
+          </div>
         </div>
       </header>
 
-      {pack ? (
-        <>
-          {current ? (
-            <SourceHistory
-              entry={current}
-              entries={history}
-              busy={busy}
+      <main
+        className={`mx-auto grid gap-gutter px-4 py-5 sm:px-6 ${
+          pack ? 'max-w-[1440px]' : 'max-w-[1040px]'
+        }`}
+      >
+        {pack ? (
+          <>
+            {current ? (
+              <SourceHistory
+                entry={current}
+                entries={history}
+                busy={busy}
+                error={error}
+                onOpen={show}
+                onRecheck={recheck}
+              />
+            ) : null}
+            <ReportView key={current?.id} pack={pack} />
+          </>
+        ) : (
+          <>
+            <SourcePanel
+              onFiles={openFiles}
+              onUrl={open}
+              onSample={sample}
+              onSampleImage={sampleImage}
+              brands={brands}
               error={error}
+              onDismissError={() => setError(null)}
+              busy={busy}
+            />
+            <HistoryList
+              entries={history}
+              sources={sourcesOf(history)}
+              busySource={busySource}
               onOpen={show}
               onRecheck={recheck}
+              onRemove={remove}
             />
-          ) : null}
-          <ReportView key={current?.id} pack={pack} />
-        </>
-      ) : (
-        <>
-          <SourcePanel
-            onFiles={openFiles}
-            onUrl={open}
-            onSample={sample}
-            onSampleImage={sampleImage}
-            brands={brands}
-            error={error}
-            busy={busy}
-          />
-          <HistoryList
-            entries={history}
-            sources={sourcesOf(history)}
-            busySource={busySource}
-            onOpen={show}
-            onRecheck={recheck}
-            onRemove={remove}
-          />
-        </>
-      )}
+          </>
+        )}
 
-      <footer className="pt-2 text-meta text-muted">
-        El análisis corre en este proceso con{' '}
-        <code className="font-mono">@wefaber/slop</code>: una página se lee como
-        la sirve el servidor, un reporte se lee como lo escribió el build.
-      </footer>
-    </main>
+        <footer className="border-t border-border pt-3 text-meta text-muted">
+          <p className="max-w-[90ch]">
+            El análisis corre en este proceso con{' '}
+            <code className="font-mono">@wefaber/slop</code>: una página se lee
+            como la sirve el servidor y un reporte como lo escribió el build. El
+            historial queda sólo en este navegador.
+          </p>
+        </footer>
+      </main>
+    </div>
   )
 }

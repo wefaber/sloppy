@@ -1,4 +1,5 @@
-import { isWholeCanvas, regionLabel, type SlopFixPack } from '@/lib/pack'
+import { isWholeCanvas, regionLabel } from '@/lib/report'
+import type { SlopFixPack } from '@/lib/pack-types'
 
 /** Pieces a person or an agent takes out of a report: the pack as JSON, the brief as Markdown, the tasks as CSV. */
 
