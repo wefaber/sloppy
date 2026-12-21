@@ -56,7 +56,7 @@ export function CategoryBars({ pack }: { pack: SlopFixPack }) {
         name: slice.name,
         value: `${slice.findings} · ${pct(slice.share)}`,
       }))}
-      className="max-w-none!"
+      className="h-full max-w-none!"
     >
       <CategoryBar
         className="w-full"

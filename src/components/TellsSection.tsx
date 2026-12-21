@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { m } from 'motion/react'
 import { Button, Chip, EmptyState, Field } from '@wefaber/ui'
 import { TellTable } from '@/components/TellTable'
 import { tellsOn } from '@/lib/report'
@@ -110,23 +111,30 @@ export function TellsSection({
           : `${filtered.length} de ${all.length} tells`}
       </p>
 
-      {filtered.length === 0 ? (
-        <EmptyState className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-body text-text">
-            Ningún tell coincide con el filtro.
-          </p>
-          <Button variant="ghost" onClick={clear}>
-            Limpiar filtros
-          </Button>
-        </EmptyState>
-      ) : (
-        <TellTable
-          pack={pack}
-          image={image}
-          rows={filtered}
-          onOpenTell={onOpenTell}
-        />
-      )}
+      <m.div
+        key={`${severity}:${image ?? ''}`}
+        initial={{ opacity: 0, y: 6 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.18, ease: [0.2, 0, 0, 1] }}
+      >
+        {filtered.length === 0 ? (
+          <EmptyState className="flex flex-wrap items-center justify-between gap-3">
+            <p className="text-body text-text">
+              Ningún tell coincide con el filtro.
+            </p>
+            <Button variant="ghost" onClick={clear}>
+              Limpiar filtros
+            </Button>
+          </EmptyState>
+        ) : (
+          <TellTable
+            pack={pack}
+            image={image}
+            rows={filtered}
+            onOpenTell={onOpenTell}
+          />
+        )}
+      </m.div>
     </div>
   )
 }

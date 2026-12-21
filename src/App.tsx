@@ -213,7 +213,7 @@ export default function App() {
   }, [])
 
   return (
-    <div className="min-h-svh">
+    <div className="flex min-h-svh flex-col">
       <header className="border-b border-border bg-bg">
         <div className="mx-auto flex max-w-[1440px] flex-wrap items-center gap-3 px-4 py-3 sm:px-6">
           <h1 className="flex min-w-0 flex-1 items-baseline gap-2">
@@ -238,7 +238,7 @@ export default function App() {
       </header>
 
       <main
-        className={`mx-auto grid gap-gutter px-4 py-5 sm:px-6 ${
+        className={`mx-auto grid w-full flex-1 content-start gap-gutter px-4 py-5 sm:px-6 ${
           pack ? 'max-w-[1440px]' : 'max-w-[1040px]'
         }`}
       >
@@ -278,16 +278,22 @@ export default function App() {
             />
           </>
         )}
+      </main>
 
-        <footer className="border-t border-border pt-3 text-meta text-muted">
+      <footer
+        className={`mx-auto w-full px-4 pb-5 sm:px-6 ${
+          pack ? 'max-w-[1440px]' : 'max-w-[1040px]'
+        }`}
+      >
+        <div className="border-t border-border pt-3 text-meta text-muted">
           <p className="max-w-[90ch]">
             El análisis corre en este proceso con{' '}
             <code className="font-mono">@wefaber/slop</code>: una página se lee
             como la sirve el servidor y un reporte como lo escribió el build. El
             historial queda sólo en este navegador.
           </p>
-        </footer>
-      </main>
+        </div>
+      </footer>
     </div>
   )
 }

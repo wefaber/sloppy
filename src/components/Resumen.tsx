@@ -17,8 +17,12 @@ export function Resumen({ pack }: { pack: SlopFixPack }) {
   ].join(' · ')
   const generated = `${pack.tool} · ${new Date(pack.generatedAt).toLocaleString('es-UY')}`
   return (
-    <div className="grid gap-gutter xl:grid-cols-[minmax(0,380px)_minmax(0,1fr)] xl:items-start">
-      <Tile title="Score" actions={<ExportBar pack={pack} />}>
+    <div className="grid gap-gutter xl:grid-cols-[minmax(0,380px)_minmax(0,1fr)] xl:items-stretch">
+      <Tile
+        title="Score"
+        actions={<ExportBar pack={pack} />}
+        className="h-full"
+      >
         <ScoreRing score={pack.score} verdict={pack.verdict} />
         <dl className="mt-5 grid gap-2.5 border-t border-border pt-4 text-meta">
           <div className="grid grid-cols-[72px_minmax(0,1fr)] gap-2">

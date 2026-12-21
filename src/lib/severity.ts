@@ -8,9 +8,9 @@ export const SEVERITY_LABEL: Record<SlopSeverity, string> = {
 }
 
 export const SEVERITY_CLASS: Record<SlopSeverity, string> = {
-  high: 'text-danger border-danger/50 bg-danger/10',
-  medium: 'text-warning border-warning/50 bg-warning/10',
-  low: 'text-muted border-border bg-text/8',
+  high: 'border-transparent bg-danger text-bg',
+  medium: 'border-transparent bg-warning text-bg',
+  low: 'border-transparent bg-muted text-bg',
 }
 
 /** The outline of a region box on an image: the severity colour, never a fill. */
