@@ -23,11 +23,10 @@ die() { printf '[sloppy] ERROR: %s\n' "$*" >&2; exit 1; }
 other() { [ "$1" = blue ] && echo green || echo blue; }
 current() { cat "$SRV/current" 2>/dev/null || echo none; }
 
-# El runner corre como deploy, fuera de www-data: no puede abrir el socket (0770 sloppy:www-data).
-# Que el proceso esté activo y el socket exista; el HTTP real lo prueba origin_ok por nginx.
+# El runner corre como deploy, fuera de www-data: no puede ni abrir ni mirar el socket (0770 sloppy:www-data).
+# Sólo se consulta systemd; el HTTP real lo prueba origin_ok por nginx después del switch.
 unit_up() {
-  [ -S "/run/wefaber/sloppy-$1.sock" ] &&
-    sudo -n "$SYSTEMCTL" is-active --quiet "sloppy@$1"
+  sudo -n "$SYSTEMCTL" is-active --quiet "sloppy@$1"
 }
 
 # Pruebas por loopback: pasa por nginx (TLS, headers, rutas) sin salir al edge.
