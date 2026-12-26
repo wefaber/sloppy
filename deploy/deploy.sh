@@ -89,7 +89,10 @@ unit_up "$new" || { sudo -n "$SYSTEMCTL" status "sloppy@$new" --no-pager || true
 log "sloppy@$new arriba; pruebo el origen"
 
 switch_to "$new"
-if ! origin_ok; then
+# `is-active` pasa apenas arranca el proceso, antes de que Bun abra el socket: se reintenta el HTTP real.
+ok=0
+for _ in $(seq 1 20); do origin_ok 2>/dev/null && { ok=1; break; }; sleep 1; done
+if [ "$ok" = 0 ]; then
   log "el origen falla con $new: vuelvo al vhost anterior"
   if [ -e "$VHOST.prev" ]; then mv "$VHOST.prev" "$VHOST"; sudo -n "$SYSTEMCTL" reload nginx; fi
   sudo -n "$SYSTEMCTL" stop "sloppy@$new" || true
