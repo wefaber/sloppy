@@ -26,13 +26,7 @@ import { tellsOn } from '@/lib/report'
 import type { SlopFixPack, SlopTell } from '@/lib/pack-types'
 
 const DOCK_WIDTH = 460
-const SECTION_IDS = [
-  'resumen',
-  'imagenes',
-  'texto',
-  'tells',
-  'tarea',
-] as const
+const SECTION_IDS = ['resumen', 'imagenes', 'texto', 'tells', 'tarea'] as const
 export type ReportSection = (typeof SECTION_IDS)[number]
 
 /** Some sections exist only for one kind of report: a link to one of them opens the summary on the others. */
