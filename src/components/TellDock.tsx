@@ -2,7 +2,7 @@ import { X } from 'runeicons-react'
 import { IconButton } from '@wefaber/ui'
 import { Evidence } from './Evidence'
 import { SeverityTag } from './SeverityTag'
-import { pct } from '@/lib/pack'
+import { pct, weightLabel } from '@/lib/pack'
 import type { SlopFixPack, SlopTell } from '@/lib/pack-types'
 
 /** One tell opened in the right-hand dock: its fix and the exact lines or region that fired it. */
@@ -41,7 +41,9 @@ export function TellDock({
           <SeverityTag severity={tell.severity} />
           <span className="tabular-nums">
             {tell.count} hallazgo(s) en {tell.files.length} archivo(s) ·{' '}
-            {pct(tell.share)}
+            {tell.weight === undefined
+              ? pct(tell.share)
+              : `${weightLabel(tell.weight)} del score`}
           </span>
         </div>
         <p className="text-body text-text">{tell.message}</p>
@@ -54,6 +56,7 @@ export function TellDock({
           <Evidence
             evidence={evidence}
             images={pack.images}
+            prose={pack.subject === 'text'}
             severity={tell.severity}
           />
         </div>

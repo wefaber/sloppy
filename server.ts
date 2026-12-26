@@ -1,11 +1,17 @@
 #!/usr/bin/env bun
-// El motor del reporte: lee una URL, un build o un conjunto de diseños con @wefaber/slop y devuelve el pack que la
+// El motor del reporte: lee una URL, un build, un texto o un conjunto de diseños con @wefaber/slop y devuelve el pack que la
 // página muestra. Dev: Vite proxya /api acá (vite.config.ts). Producción: sirve dist/ y la API desde el mismo proceso.
 import { existsSync, readdirSync } from 'node:fs'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve, sep } from 'node:path'
-import { MAX_IMAGE_BYTES, MAX_IMAGES, planUpload } from './src/lib/upload.ts'
+import {
+  MAX_IMAGE_BYTES,
+  MAX_IMAGES,
+  MAX_TEXT_CHARS,
+  planUpload,
+  textIssue,
+} from './src/lib/upload.ts'
 import {
   Gate,
   RateLimiter,
@@ -14,6 +20,7 @@ import {
   clientKey,
   parseTarget,
   publicError,
+  readJson,
 } from './src/server/guard.ts'
 
 const PORT = Number(process.env.PORT ?? 8787)
@@ -32,6 +39,10 @@ const FRESH_AFTER = 30_000
 const IMAGES = process.env.IMAGES === '1' || SOCKET === undefined
 const imageLimiter = new RateLimiter(4, 60_000)
 const imageGate = new Gate(1)
+// Un texto se analiza en el momento, sin red ni disco: el tope de tamaño es lo que acota el trabajo.
+const textLimiter = new RateLimiter(12, 60_000)
+/** The text as JSON: up to four bytes per character, plus the name and the quotes. nginx has the same limit. */
+const MAX_TEXT_BODY = MAX_TEXT_CHARS * 4 + 16 * 1024
 const SLOP_DIR =
   process.env.SLOP_DIR ??
   'E:/Proyectos/WeFaber/herramientas/kit/packages/slop/src/index.ts'
@@ -45,6 +56,11 @@ interface SlopModule {
   scanSite(options: { url: string; verifier?: unknown }): Promise<unknown>
   /** Image mode (kit v0.5.0). Optional so an older kit answers 501 instead of crashing. */
   checkImages?: (options: { root: string; brand?: string }) => Promise<unknown>
+  /** Text mode (kit v0.7.0). Optional for the same reason. */
+  checkText?: (options: {
+    texts: { file: string; text: string }[]
+    fixed?: boolean
+  }) => Promise<unknown>
   fixPack(report: unknown): unknown
   localDecisionVerifier(options: { baseUrl?: string }): unknown
 }
@@ -217,12 +233,38 @@ async function analyzeImages(request: Request): Promise<Response> {
   }
 }
 
+/** One text in, one pack out. It is never written to disk nor to the log. */
+async function analyzeText(request: Request): Promise<Response> {
+  const slop = await load()
+  if (typeof slop.checkText !== 'function')
+    return json(
+      {
+        error:
+          'El kit no tiene el modo texto: hace falta @wefaber/slop v0.7.0.',
+      },
+      501,
+    )
+  const body = await readJson(request, MAX_TEXT_BODY)
+  const text = typeof body.text === 'string' ? body.text : ''
+  const issue = textIssue(text)
+  if (issue) throw new SafeError(issue, 400)
+  const name =
+    typeof body.name === 'string' && body.name.trim() !== ''
+      ? body.name.trim().slice(0, 120)
+      : 'texto'
+  const report = await slop.checkText({
+    texts: [{ file: name, text }],
+    fixed: true,
+  })
+  return json(slop.fixPack(report))
+}
+
 const listen = SOCKET ? { unix: SOCKET } : { port: PORT, hostname: '127.0.0.1' }
 
 Bun.serve({
   ...listen,
-  // Sin el modo imagen ningún pedido lleva cuerpo; con él, el tope es el de una tanda de diseños.
-  maxRequestBodySize: IMAGES ? MAX_BODY_BYTES : 1024,
+  // Sin el modo imagen el cuerpo más grande es un texto; con él, una tanda de diseños.
+  maxRequestBodySize: IMAGES ? MAX_BODY_BYTES : MAX_TEXT_BODY,
   async fetch(request) {
     const url = new URL(request.url)
     if (url.pathname === '/api/analyze') {
@@ -254,6 +296,30 @@ Bun.serve({
             `slop: ${error instanceof Error ? error.message : String(error)}`,
           )
         return json({ error: shown.message }, shown.status)
+      }
+    }
+    if (url.pathname === '/api/text') {
+      if (request.method !== 'POST')
+        return json({ error: 'Para analizar un texto se usa POST.' }, 405, {
+          allow: 'POST',
+        })
+      const wait = textLimiter.check(clientKey(request.headers))
+      if (wait !== null)
+        return json(
+          { error: 'Demasiados pedidos. Probá en un momento.' },
+          429,
+          { 'retry-after': String(wait) },
+        )
+      try {
+        return await gate.run(() => analyzeText(request))
+      } catch (error) {
+        if (error instanceof SafeError)
+          return json({ error: error.message }, error.status)
+        // sólo el tipo del error: el mensaje podría llevar un pedazo del texto
+        console.error(
+          `slop text: ${error instanceof Error ? error.name : 'error'}`,
+        )
+        return json({ error: 'No se pudo analizar el texto.' }, 502)
       }
     }
     if (IMAGES && url.pathname === '/api/image') {

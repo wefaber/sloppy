@@ -1,9 +1,11 @@
 import { useState } from 'react'
 import { Check, Copy } from 'runeicons-react'
 import { Button, EmptyState } from '@wefaber/ui'
+import { Correction } from '@/components/Correction'
 import { Glyph } from '@/components/Glyph'
 import { ShowMore } from '@/components/ShowMore'
 import { usePaged } from '@/lib/usePaged'
+import { weightLabel } from '@/lib/pack'
 import { locate, tasksOn } from '@/lib/report'
 import type { SlopFixPack } from '@/lib/pack-types'
 
@@ -76,11 +78,22 @@ export function FixPack({
               >
                 <p className="font-mono text-meta break-all text-muted">
                   {locate(task.file, task.line)} · {task.rule}
+                  {task.weight === undefined
+                    ? null
+                    : ` · ${weightLabel(task.weight)} del score`}
                 </p>
                 <p className="text-body">{task.fix}</p>
-                <p className="font-mono text-meta break-all text-muted">
-                  {task.excerpt}
-                </p>
+                {task.correction ? (
+                  <Correction correction={task.correction} />
+                ) : (
+                  <p
+                    className={`font-mono text-meta text-muted ${
+                      pack.subject === 'text' ? 'break-words' : 'break-all'
+                    }`}
+                  >
+                    {task.excerpt}
+                  </p>
+                )}
               </li>
             ))}
           </ol>

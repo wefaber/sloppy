@@ -2,11 +2,12 @@ import { useRef, useState, type FormEvent } from 'react'
 import { CloudUpload, Link2 } from 'runeicons-react'
 import { Button, EmptyState, Field, Tile } from '@wefaber/ui'
 import { Glyph } from '@/components/Glyph'
+import { TextForm } from '@/components/TextForm'
 import { resolveReportUrl } from '@/lib/source'
 import { MAX_IMAGES, MAX_IMAGE_BYTES } from '@/lib/upload'
 
 const ACCEPT =
-  'application/json,.json,image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp'
+  'application/json,.json,.md,.mdx,.markdown,.txt,text/plain,text/markdown,image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp'
 const MAX_MB = Math.round(MAX_IMAGE_BYTES / (1024 * 1024))
 
 const urlIssue = (value: string): string | null => {
@@ -18,24 +19,29 @@ const urlIssue = (value: string): string | null => {
   }
 }
 
-/** The empty screen: a URL, dropped or chosen files (a report or designs), the brand, and the two samples. */
+/** The empty screen: a URL, a pasted text, dropped or chosen files (a report, a text or designs), the brand, and the two samples. */
 export function SourcePanel({
   onFiles,
   onUrl,
+  onText,
   onSample,
   onSampleImage,
   brands = [],
   error,
+  textError = null,
   onDismissError,
   busy = false,
 }: {
   onFiles: (files: File[], brand: string) => void
   onUrl: (url: string) => void
+  onText: (text: string) => void
   onSample: () => void
   onSampleImage: () => void
   /** Brand names from `/api/brands`. Empty (or not loaded) hides the selector. */
   brands?: string[]
   error: string | null
+  /** An error about the pasted text: it shows under that field, not under the URL. */
+  textError?: string | null
   onDismissError?: () => void
   busy?: boolean
 }) {
@@ -80,7 +86,8 @@ export function SourcePanel({
           <code className="font-mono text-body">
             wefaber-slop . --report out
           </code>
-          ). También podés arrastrar un reporte o diseños en PNG, JPG o WEBP.
+          ). También podés pegar un texto, o arrastrar un reporte, un .md o
+          .txt, o diseños en PNG, JPG o WEBP.
         </p>
 
         <form
@@ -148,6 +155,13 @@ export function SourcePanel({
           </div>
         </form>
 
+        <TextForm
+          onText={onText}
+          error={textError}
+          onDismissError={onDismissError}
+          busy={busy}
+        />
+
         <div className="flex flex-wrap items-center gap-2">
           <input
             ref={input}
@@ -155,7 +169,7 @@ export function SourcePanel({
             accept={ACCEPT}
             multiple
             className="sr-only"
-            aria-label="slop-report.json o imágenes de diseño"
+            aria-label="slop-report.json, texto .md o .txt, o imágenes de diseño"
             onChange={(event) => {
               const files = Array.from(event.target.files ?? [])
               event.target.value = ''
@@ -194,7 +208,8 @@ export function SourcePanel({
           >
             <Glyph icon={CloudUpload} size={20} />
             <p className="text-body text-text">
-              Arrastrá un slop-report.json o diseños PNG, JPG o WEBP
+              Arrastrá un slop-report.json, un texto .md o .txt, o diseños PNG,
+              JPG o WEBP
             </p>
             <p className="text-meta">
               Hasta {MAX_IMAGES} diseños, {MAX_MB} MB cada uno. Si preferís, usá

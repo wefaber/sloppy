@@ -12,6 +12,11 @@ const LABEL: Record<string, string> = {
   composition: 'Composición',
   imagery: 'Imagen',
   ornament: 'Ornamento',
+  phrasing: 'Frases hechas',
+  claims: 'Afirmaciones vacías',
+  structure: 'Estructura',
+  punctuation: 'Puntuación',
+  repetition: 'Repetición',
 }
 
 /** Charts cap series at five: the rest is grouped as "Otros" and stays readable in the legend. */

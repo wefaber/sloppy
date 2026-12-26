@@ -26,6 +26,24 @@ archivos, y aparece la sección **Imágenes** entre Resumen y Tells.
 - **Sin líneas**: un hallazgo de imagen no tiene línea. Las tareas y el CSV muestran `archivo`, sin `:0`; en el CSV la
   columna `line` queda vacía.
 
+## Reporte de un texto
+
+Un pack con `subject: "text"` usa la misma pantalla con estos cambios:
+
+- **Qué dice el score**: "0 es escritura concreta, 100 es toda genérica", con una frase debajo que aclara que no prueba
+  quién lo escribió. La palabra "humano" no aparece en estos reportes.
+- **Texto corregido** (`#texto`): el texto con las correcciones del kit aplicadas, con **Copiar texto** y cuántos
+  hallazgos cubre. Lo que pide un dato del autor queda en la tarea.
+- **Correcciones**: lo que sale va tachado (`del`, `text-muted`) y lo que entra en `ins`, sin rojo ni verde: no es un
+  error, es una propuesta.
+- **Evidencia**: el párrafo hace wrap (una línea de Markdown es un párrafo entero) con alto máximo y scroll propio.
+
+## Peso
+
+Con `@wefaber/slop` v0.7.0 o más nuevo, cada tell y cada tarea dice su parte del score ("17,2% del score") y la tabla
+suma la columna **Peso en el score** en lugar del porcentaje de hallazgos. Un reporte más viejo no trae pesos y muestra
+lo de antes.
+
 ## Tema y fuentes
 
 `forest` (`@wefaber/tokens/themes/forest.css`, tokens v0.3), oscuro por defecto y claro con `data-theme="light"` (lo
@@ -40,16 +58,17 @@ Un encabezado con la marca, **Cerrar reporte** y el botón de tema; abajo, una b
 diferencia contra el chequeo anterior y **Re-chequear**. El reporte en sí son secciones con un índice fijo a la
 izquierda en desktop (`sticky`, `aria-current="page"`) o chips con `role="tab"` pegados arriba en el teléfono; se ve
 una sección por vez (`SectionTransition`, sin lift) y la URL guarda la sección (`#resumen`, `#tells`, `#tarea`,
-`#imagenes`):
+`#imagenes`, `#texto`):
 
 1. **Resumen** — tile Score (anillo, veredicto, escala, fuente, conteos, tool y fecha) con el menú flotante
    **Exportar**, y la tarjeta **Por categoría** de `@wefaber/ui` (`ChartCard` con `CategoryBar`, KPIs y leyenda; máximo
    cinco porciones, el resto va como "Otros", ordenadas por peso).
 2. **Imágenes** (sólo reportes de diseños) — grilla filtrable.
-3. **Tells** — filtros arriba del contenido: chips por severidad con conteo y un campo de búsqueda por regla, fix o
-   archivo; la línea dice cuántos tells quedan. Tabla paginada: tell, severidad en palabra, hallazgos con porcentaje,
+3. **Texto corregido** (sólo reportes de un texto): el texto listo para copiar.
+4. **Tells** — filtros arriba del contenido: chips por severidad con conteo y un campo de búsqueda por regla, fix o
+   archivo; la línea dice cuántos tells quedan. Tabla paginada: tell, severidad en palabra, hallazgos, peso,
    fix y un botón de evidencia por fila. Sin coincidencias: caja punteada con **Limpiar filtros**.
-4. **Tarea para un agente** — las reglas que no puede romper, la condición de listo, **Copiar JSON** (primario) y una
+5. **Tarea para un agente** — las reglas que no puede romper, la condición de listo, **Copiar JSON** (primario) y una
    tarjeta por hallazgo, paginadas y con scroll propio.
 
 ## Evidencia en el dock
@@ -62,7 +81,8 @@ izquierda mientras el dock está abierto.
 ## Estados
 
 - **Vacío**: tile **Analizar** centrado, con el campo de URL y su etiqueta, validación mientras se escribe y al salir
-  del campo, y un resumen vivo que dice qué falta ("Falta la URL o el archivo."). Debajo, las acciones (Abrir archivo,
+  del campo, y un resumen vivo que dice qué falta ("Falta la URL o el archivo."). Después, el campo **Texto** con
+  **Analizar texto** (secundario: el primario de la pantalla es **Analizar**): cuenta los caracteres y dice si es corto o largo antes de enviarlo. Debajo, las acciones (Abrir archivo,
   Ver ejemplo, Ver ejemplo de diseño), la caja punteada de arrastre (con el botón como alternativa de teclado) y el
   selector de **Marca** cuando hay marcas. El pie dice dónde corre el análisis y que el historial queda en el navegador.
 - **Leyendo**: el botón dice "Analizando…" y el formulario queda `aria-busy`; el envío no se deshabilita, se ignora

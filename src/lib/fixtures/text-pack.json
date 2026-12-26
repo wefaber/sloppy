@@ -1,0 +1,377 @@
+{
+  "generatedAt": "2026-12-26T11:04:48.521Z",
+  "tool": "@wefaber/slop@0.7.0",
+  "root": "post.md",
+  "scale": "slop",
+  "score": 58,
+  "verdict": "Could be about anything",
+  "scanned": 1,
+  "verified": false,
+  "dismissed": 0,
+  "counts": {
+    "tells": 6,
+    "findings": 8
+  },
+  "categories": [
+    {
+      "category": "structure",
+      "tells": 2,
+      "findings": 3,
+      "share": 0.375
+    },
+    {
+      "category": "phrasing",
+      "tells": 3,
+      "findings": 3,
+      "share": 0.375
+    },
+    {
+      "category": "claims",
+      "tells": 1,
+      "findings": 2,
+      "share": 0.25
+    }
+  ],
+  "tells": [
+    {
+      "rule": "structure/negation-flip",
+      "category": "structure",
+      "severity": "high",
+      "message": "\"It is not X, it is Y\": an idea knocked down so that another one looks bigger.",
+      "fix": "Write only the second half. If nobody believed the first half, it was not needed.",
+      "count": 2,
+      "share": 0.25,
+      "points": 12,
+      "weight": 20.8,
+      "files": ["post.md"],
+      "evidence": [
+        {
+          "file": "post.md",
+          "line": 3,
+          "excerpt": "más que enviar currículums: es",
+          "context": [
+            {
+              "line": 3,
+              "text": "En el mundo actual, buscar trabajo es más que enviar currículums: es una experiencia que lo cambia todo."
+            }
+          ],
+          "weight": 10.4
+        },
+        {
+          "file": "post.md",
+          "line": 5,
+          "excerpt": "No se trata solo de tener experiencia, se trata",
+          "context": [
+            {
+              "line": 5,
+              "text": "No se trata solo de tener experiencia, se trata de saber contarla."
+            }
+          ],
+          "weight": 10.4
+        }
+      ]
+    },
+    {
+      "rule": "claims/hype",
+      "category": "claims",
+      "severity": "medium",
+      "message": "A superlative with nothing behind it.",
+      "fix": "Replace the adjective with the fact that would make somebody say it: a number, a name, a before and after.",
+      "count": 2,
+      "share": 0.25,
+      "points": 10,
+      "weight": 17.2,
+      "files": ["post.md"],
+      "evidence": [
+        {
+          "file": "post.md",
+          "line": 5,
+          "excerpt": "plataforma innovadora",
+          "context": [
+            {
+              "line": 5,
+              "text": "Nuestra plataforma innovadora ofrece una solución integral, robusta y escalable para potenciar tu carrera."
+            }
+          ],
+          "weight": 8.6
+        },
+        {
+          "file": "post.md",
+          "line": 5,
+          "excerpt": "solución integral",
+          "context": [
+            {
+              "line": 5,
+              "text": "Nuestra plataforma innovadora ofrece una solución integral, robusta y escalable para potenciar tu carrera."
+            }
+          ],
+          "weight": 8.6
+        }
+      ]
+    },
+    {
+      "rule": "phrasing/stock-opener",
+      "category": "phrasing",
+      "severity": "medium",
+      "message": "\"In today's digital world\": an opening that fits any topic.",
+      "fix": "Start at the second clause: what happens, to whom.",
+      "count": 1,
+      "share": 0.125,
+      "points": 10,
+      "weight": 17.2,
+      "files": ["post.md"],
+      "evidence": [
+        {
+          "file": "post.md",
+          "line": 3,
+          "excerpt": "En el mundo actual, buscar",
+          "context": [
+            {
+              "line": 3,
+              "text": "En el mundo actual, buscar trabajo es más que enviar currículums: es una experiencia que lo cambia todo."
+            }
+          ],
+          "correction": {
+            "start": 40,
+            "end": 66,
+            "before": "En el mundo actual, buscar",
+            "after": "Buscar"
+          },
+          "weight": 17.2
+        }
+      ]
+    },
+    {
+      "rule": "phrasing/stock-phrase",
+      "category": "phrasing",
+      "severity": "medium",
+      "message": "A phrase the reader has seen in a thousand other texts.",
+      "fix": "Say the literal thing: what it does, how much, for whom.",
+      "count": 1,
+      "share": 0.125,
+      "points": 10,
+      "weight": 17.2,
+      "files": ["post.md"],
+      "evidence": [
+        {
+          "file": "post.md",
+          "line": 3,
+          "excerpt": "marca la diferencia",
+          "context": [
+            {
+              "line": 3,
+              "text": "Es importante destacar que un buen CV marca la diferencia."
+            }
+          ],
+          "weight": 17.2
+        }
+      ]
+    },
+    {
+      "rule": "structure/summary-closer",
+      "category": "structure",
+      "severity": "medium",
+      "message": "A last paragraph that says it all again.",
+      "fix": "End on the last thing that was new.",
+      "count": 1,
+      "share": 0.125,
+      "points": 10,
+      "weight": 17.2,
+      "files": ["post.md"],
+      "evidence": [
+        {
+          "file": "post.md",
+          "line": 9,
+          "excerpt": "En conclusión, el",
+          "context": [
+            {
+              "line": 9,
+              "text": "En conclusión, el futuro del trabajo ya está acá."
+            }
+          ],
+          "correction": {
+            "start": 516,
+            "end": 533,
+            "before": "En conclusión, el",
+            "after": "El"
+          },
+          "weight": 17.2
+        }
+      ]
+    },
+    {
+      "rule": "phrasing/signpost",
+      "category": "phrasing",
+      "severity": "low",
+      "message": "A sentence that announces the sentence (\"cabe destacar que\").",
+      "fix": "Delete the announcement and keep what it announces.",
+      "count": 1,
+      "share": 0.125,
+      "points": 6,
+      "weight": 10.4,
+      "files": ["post.md"],
+      "evidence": [
+        {
+          "file": "post.md",
+          "line": 3,
+          "excerpt": "Es importante destacar que un",
+          "context": [
+            {
+              "line": 3,
+              "text": "Es importante destacar que un buen CV marca la diferencia."
+            }
+          ],
+          "correction": {
+            "start": 145,
+            "end": 174,
+            "before": "Es importante destacar que un",
+            "after": "Un"
+          },
+          "weight": 10.4
+        }
+      ]
+    }
+  ],
+  "subject": "text",
+  "texts": [
+    {
+      "file": "post.md",
+      "lang": "es",
+      "score": 58,
+      "tells": [
+        "phrasing/stock-opener",
+        "phrasing/signpost",
+        "phrasing/stock-phrase",
+        "claims/hype",
+        "structure/negation-flip",
+        "structure/summary-closer"
+      ],
+      "metrics": {
+        "words": 96,
+        "sentences": 8,
+        "sentenceWords": 13,
+        "rhythm": 0.27
+      },
+      "fixed": "# Cómo transformar tu búsqueda laboral\n\nBuscar trabajo es más que enviar currículums: es una experiencia que lo cambia todo. Un buen CV marca la diferencia.\n\nNo se trata solo de tener experiencia, se trata de saber contarla. Nuestra plataforma innovadora ofrece una solución integral, robusta y escalable para potenciar tu carrera.\n\nLa oferta de la panadería de la calle Yaguarón pide turno de tarde y paga 38.000 pesos. Mandé el CV el martes y me llamaron el jueves.\n\nEl futuro del trabajo ya está acá.\n"
+    }
+  ],
+  "limits": "The score counts signs of generic writing. It is not proof that a model wrote the text: people write these phrases too, and a model asked for concrete facts can score 0. Weights are provisional.",
+  "task": {
+    "goal": "Lower the generic-writing score of post.md from 58 to at most 15 (0 is plain writing, 100 could be about anything) by fixing the 6 tell(s) below.",
+    "rules": [
+      "Start with the heaviest tell: `weight` says how much of the penalty goes away with it.",
+      "Apply a task's `correction` as it is, then read the sentence: it is a cut or a plain synonym, never a rewrite.",
+      "Without a `correction`, follow `fix` and keep the author's voice. Never invent a number, a source or an experience to fill the gap: ask the author.",
+      "A tell the author means stays. The score measures generic writing, so do not chase a 0."
+    ],
+    "done": "wefaber-slop text post.md --max-slop 15 passes, and the author has read every sentence that changed.",
+    "tasks": [
+      {
+        "id": 1,
+        "rule": "phrasing/stock-opener",
+        "severity": "medium",
+        "file": "post.md",
+        "line": 3,
+        "excerpt": "En el mundo actual, buscar",
+        "fix": "Start at the second clause: what happens, to whom.",
+        "points": 10,
+        "weight": 17.2,
+        "correction": {
+          "start": 40,
+          "end": 66,
+          "before": "En el mundo actual, buscar",
+          "after": "Buscar"
+        }
+      },
+      {
+        "id": 2,
+        "rule": "phrasing/signpost",
+        "severity": "low",
+        "file": "post.md",
+        "line": 3,
+        "excerpt": "Es importante destacar que un",
+        "fix": "Delete the announcement and keep what it announces.",
+        "points": 6,
+        "weight": 10.4,
+        "correction": {
+          "start": 145,
+          "end": 174,
+          "before": "Es importante destacar que un",
+          "after": "Un"
+        }
+      },
+      {
+        "id": 3,
+        "rule": "phrasing/stock-phrase",
+        "severity": "medium",
+        "file": "post.md",
+        "line": 3,
+        "excerpt": "marca la diferencia",
+        "fix": "Say the literal thing: what it does, how much, for whom.",
+        "points": 10,
+        "weight": 17.2
+      },
+      {
+        "id": 4,
+        "rule": "structure/negation-flip",
+        "severity": "high",
+        "file": "post.md",
+        "line": 3,
+        "excerpt": "más que enviar currículums: es",
+        "fix": "Write only the second half. If nobody believed the first half, it was not needed.",
+        "points": 6,
+        "weight": 10.4
+      },
+      {
+        "id": 5,
+        "rule": "claims/hype",
+        "severity": "medium",
+        "file": "post.md",
+        "line": 5,
+        "excerpt": "plataforma innovadora",
+        "fix": "Replace the adjective with the fact that would make somebody say it: a number, a name, a before and after.",
+        "points": 5,
+        "weight": 8.6
+      },
+      {
+        "id": 6,
+        "rule": "claims/hype",
+        "severity": "medium",
+        "file": "post.md",
+        "line": 5,
+        "excerpt": "solución integral",
+        "fix": "Replace the adjective with the fact that would make somebody say it: a number, a name, a before and after.",
+        "points": 5,
+        "weight": 8.6
+      },
+      {
+        "id": 7,
+        "rule": "structure/negation-flip",
+        "severity": "high",
+        "file": "post.md",
+        "line": 5,
+        "excerpt": "No se trata solo de tener experiencia, se trata",
+        "fix": "Write only the second half. If nobody believed the first half, it was not needed.",
+        "points": 6,
+        "weight": 10.4
+      },
+      {
+        "id": 8,
+        "rule": "structure/summary-closer",
+        "severity": "medium",
+        "file": "post.md",
+        "line": 9,
+        "excerpt": "En conclusión, el",
+        "fix": "End on the last thing that was new.",
+        "points": 10,
+        "weight": 17.2,
+        "correction": {
+          "start": 516,
+          "end": 533,
+          "before": "En conclusión, el",
+          "after": "El"
+        }
+      }
+    ]
+  }
+}
