@@ -23,7 +23,12 @@ die() { printf '[sloppy] ERROR: %s\n' "$*" >&2; exit 1; }
 other() { [ "$1" = blue ] && echo green || echo blue; }
 current() { cat "$SRV/current" 2>/dev/null || echo none; }
 
-health_socket() { curl -fsS --max-time 3 --unix-socket "/run/wefaber/sloppy-$1.sock" http://localhost/api/health >/dev/null 2>&1; }
+# El runner corre como deploy, fuera de www-data: no puede abrir el socket (0770 sloppy:www-data).
+# Que el proceso esté activo y el socket exista; el HTTP real lo prueba origin_ok por nginx.
+unit_up() {
+  [ -S "/run/wefaber/sloppy-$1.sock" ] &&
+    sudo -n "$SYSTEMCTL" is-active --quiet "sloppy@$1"
+}
 
 # Pruebas por loopback: pasa por nginx (TLS, headers, rutas) sin salir al edge.
 origin_ok() {
@@ -56,7 +61,7 @@ switch_to() { # $1 slot; deja el vhost anterior en .prev y revierte si nginx lo 
 if [ "${1:-}" = "--rollback" ]; then
   cur="$(current)"; [ "$cur" != none ] || die "no hay slot activo"
   prev="$(other "$cur")"
-  health_socket "$prev" || die "sloppy@$prev no responde; no hay a dónde volver"
+  unit_up "$prev" || die "sloppy@$prev no está arriba; no hay a dónde volver"
   switch_to "$prev"
   origin_ok || die "el origen no responde después del rollback"
   echo "$prev" >"$SRV/current"
@@ -80,9 +85,9 @@ rsync -a --delete --exclude='*.test.ts' "$HERE/src/" "$dir/src/"
 
 sudo -n "$SYSTEMCTL" stop "sloppy@$new" || true
 sudo -n "$SYSTEMCTL" start "sloppy@$new"
-for _ in $(seq 1 20); do health_socket "$new" && break; sleep 1; done
-health_socket "$new" || { sudo -n "$SYSTEMCTL" status "sloppy@$new" --no-pager -n 30 || true; die "sloppy@$new no levantó"; }
-log "sloppy@$new sano"
+for _ in $(seq 1 20); do unit_up "$new" && break; sleep 1; done
+unit_up "$new" || { sudo -n "$SYSTEMCTL" status "sloppy@$new" --no-pager || true; die "sloppy@$new no levantó"; }
+log "sloppy@$new arriba; pruebo el origen"
 
 switch_to "$new"
 if ! origin_ok; then
