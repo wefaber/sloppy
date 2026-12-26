@@ -24,6 +24,14 @@ por el pipeline (ver "Dependencia pendiente"). Los pasos siguen acá para rehace
    ```
    `/opt/bun/bun` ya existe. `hermes` ya está en `www-data` (abre el socket para el health check).
 2. **Unidad**: copiar `deploy/sloppy@.service` a `/etc/systemd/system/` y `sudo systemctl daemon-reload`.
+   `deploy.sh` no la instala: cada vez que cambia en el repo hay que copiarla de nuevo.
+   Los sockets viven en `/run/wefaber`, compartida con los demás productos: `root:www-data`, modo `0770`. La crea
+   `systemd-tmpfiles` en cada boot con `/etc/tmpfiles.d/wefaber.conf` (lo instalan los deploys de codemode). En un host
+   sin codemode, antes de arrancar sloppy:
+   ```bash
+   echo 'd /run/wefaber 0770 root www-data -' | sudo tee /etc/tmpfiles.d/wefaber.conf
+   sudo systemd-tmpfiles --create /etc/tmpfiles.d/wefaber.conf
+   ```
 3. **Headers**: copiar `deploy/sloppy-headers.conf` a `/etc/nginx/snippets/sloppy-headers.conf` (el CSP es propio:
    `security-headers.conf` no lleva CSP a propósito).
 4. **sudoers** (`/etc/sudoers.d/sloppy-runner`; sudo-rs no admite comodines, todo literal):

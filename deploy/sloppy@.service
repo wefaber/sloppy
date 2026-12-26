@@ -12,7 +12,7 @@ User=sloppy
 Group=www-data
 WorkingDirectory=/srv/sloppy/%i
 # bun propio, fuera de /home (ProtectHome): ver docs/deploy.md
-# RuntimeDirectoryPreserve deja el socket tras un stop; Bun.serve no lo unlinkea y falla con EADDRINUSE.
+# El socket sobrevive a un stop; Bun.serve no lo unlinkea y falla con EADDRINUSE.
 ExecStartPre=-/usr/bin/rm -f /run/wefaber/sloppy-%i.sock
 ExecStart=/opt/bun/bun server.ts
 Restart=on-failure
@@ -24,9 +24,6 @@ Environment=NODE_ENV=production
 Environment=SLOP_VERIFY=0
 # El socket queda rw para el grupo (nginx) y cerrado para el resto.
 UMask=0007
-RuntimeDirectory=wefaber
-RuntimeDirectoryMode=0750
-RuntimeDirectoryPreserve=yes
 
 # El servicio lee URLs que escribe cualquiera: lo que el código no frene (netguard del kit) lo frena la red.
 # Sin rangos privados, loopback, link-local (metadata) ni tailnet. DNS va por el resolver local, por eso la excepción.
@@ -37,6 +34,10 @@ RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
 # Sandbox
 NoNewPrivileges=yes
 ProtectSystem=strict
+# /run/wefaber es de todos los productos (0770 root:www-data, lo crea tmpfiles): acá sólo se escribe adentro.
+# Nunca RuntimeDirectory=wefaber: en cada arranque systemd le cambia dueño y modo, y los demás servicios (panel del
+# gateway, mail) dejan de poder crear su socket (EACCES).
+ReadWritePaths=/run/wefaber
 ProtectHome=yes
 PrivateTmp=yes
 PrivateDevices=yes
