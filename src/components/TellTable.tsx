@@ -2,7 +2,7 @@ import { Eye } from 'runeicons-react'
 import { IconButton } from '@wefaber/ui'
 import { SeverityTag } from '@/components/SeverityTag'
 import { ShowMore } from '@/components/ShowMore'
-import { pct } from '@/lib/pack'
+import { pct, weightLabel } from '@/lib/pack'
 import { tellsOn } from '@/lib/report'
 import { BODY_CELL, HEAD_CELL, ICON } from '@/lib/styles'
 import type { SlopFixPack, SlopTell } from '@/lib/pack-types'
@@ -25,12 +25,13 @@ export function TellTable({
 }) {
   const tells = rows ?? (image ? tellsOn(pack, image) : pack.tells)
   const paged = usePaged(tells, STEP)
+  const weighed = tells.some((tell) => tell.weight !== undefined)
   if (tells.length === 0)
     return (
       <p className="text-body text-muted">
         {image
           ? 'Ningún tell en este diseño.'
-          : 'Ningún tell: el build está limpio.'}
+          : 'Ningún tell: no hay nada para corregir.'}
       </p>
     )
   return (
@@ -48,6 +49,11 @@ export function TellTable({
               <th scope="col" className={HEAD_CELL}>
                 Hallazgos
               </th>
+              {weighed ? (
+                <th scope="col" className={HEAD_CELL}>
+                  Peso en el score
+                </th>
+              ) : null}
               <th scope="col" className={HEAD_CELL}>
                 Fix
               </th>
@@ -68,8 +74,13 @@ export function TellTable({
                   <SeverityTag severity={tell.severity} />
                 </td>
                 <td className={`${BODY_CELL} whitespace-nowrap tabular-nums`}>
-                  {tell.count} · {pct(tell.share)}
+                  {weighed ? tell.count : `${tell.count} · ${pct(tell.share)}`}
                 </td>
+                {weighed ? (
+                  <td className={`${BODY_CELL} whitespace-nowrap tabular-nums`}>
+                    {tell.weight === undefined ? '' : weightLabel(tell.weight)}
+                  </td>
+                ) : null}
                 <td className={BODY_CELL}>{tell.fix}</td>
                 {onOpenTell ? (
                   <td className={`${BODY_CELL} w-px`}>

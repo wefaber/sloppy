@@ -1,5 +1,5 @@
 import { isWholeCanvas, regionLabel } from '@/lib/report'
-import type { SlopFixPack } from '@/lib/pack-types'
+import type { SlopCorrection, SlopFixPack } from '@/lib/pack-types'
 
 /** Pieces a person or an agent takes out of a report: the pack as JSON, the brief as Markdown, the tasks as CSV. */
 
@@ -30,12 +30,22 @@ export function jsonFile(pack: SlopFixPack): ExportFile {
 
 const fence = (lines: string[]) => ['```', ...lines, '```'].join('\n')
 
+/** What to write instead, in one line: the brief and the CSV say it the same way. */
+const change = (correction: SlopCorrection | undefined) =>
+  correction
+    ? correction.after === ''
+      ? `delete "${correction.before}"`
+      : `"${correction.before}" -> "${correction.after}"`
+    : ''
+
+const NOUN = { code: 'build', image: 'set of designs', text: 'text' } as const
+
 /** Same brief `wefaber-slop --report` writes as `slop-fix.md`, built from the pack alone. */
 export function briefMarkdown(pack: SlopFixPack): string {
   const rows = pack.tells
     .map(
       (tell) =>
-        `| \`${tell.rule}\` | ${tell.severity} | ${tell.count} (${Math.round(tell.share * 100)}%) | ${tell.fix} |`,
+        `| \`${tell.rule}\` | ${tell.severity} | ${tell.count} (${tell.weight === undefined ? `${Math.round(tell.share * 100)}%` : `${tell.weight}% of the score`}) | ${tell.fix} |`,
     )
     .join('\n')
   const details = pack.tells
@@ -52,7 +62,10 @@ export function briefMarkdown(pack: SlopFixPack): string {
             item.region && !isWholeCanvas(item.region)
               ? `\n\nRegion: ${regionLabel(item.region)}`
               : ''
-          return `${item.file}${box}\n\n${fence(lines)}`
+          const fixed = item.correction
+            ? `\n\nCorrection: ${change(item.correction)}`
+            : ''
+          return `${item.file}${box}\n\n${fence(lines)}${fixed}`
         })
         .join('\n\n')
       return `### ${index + 1}. ${tell.rule} · ${tell.severity}
@@ -73,7 +86,7 @@ ${where}`
 
 ## Context
 
-\`${pack.tool}\` scored this build: ${pack.counts.tells} tell(s) across ${pack.scanned} scanned file(s)${dismissed}.
+\`${pack.tool}\` scored this ${NOUN[pack.subject ?? 'code']}: ${pack.counts.tells} tell(s) across ${pack.scanned} scanned file(s)${dismissed}.${pack.limits ? `\n\n${pack.limits}` : ''}
 
 ## Task for the agent
 
@@ -109,7 +122,17 @@ const cell = (value: string | number) => {
 
 /** One row per finding, for a spreadsheet or a ticket import. An image finding has no line: the cell is empty. */
 export function tasksCsv(pack: SlopFixPack): string {
-  const header = ['id', 'rule', 'severity', 'file', 'line', 'excerpt', 'fix']
+  const header = [
+    'id',
+    'rule',
+    'severity',
+    'file',
+    'line',
+    'excerpt',
+    'fix',
+    'weight',
+    'correction',
+  ]
   const rows = pack.task.tasks.map((task) =>
     [
       task.id,
@@ -119,6 +142,8 @@ export function tasksCsv(pack: SlopFixPack): string {
       task.line > 0 ? task.line : '',
       task.excerpt,
       task.fix,
+      task.weight ?? '',
+      change(task.correction),
     ]
       .map(cell)
       .join(','),

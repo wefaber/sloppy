@@ -20,6 +20,10 @@ una nota y se exporta a `fixes/annotations/<proyecto>/<timestamp>.json` o `.md`.
 - **Un reporte**: una URL que termina en `.json` se lee tal cual, ideal para un build ya analizado con
   `wefaber-slop . --report out`.
 - **Un archivo**: arrastrado o elegido.
+- **Un texto**: pegado, o un `.md` o `.txt`, en español o en inglés (de 20 palabras a 60.000 caracteres). El server lo
+  pasa al kit (`checkText`) y el reporte muestra cada señal de escritura genérica, cuánto pesa en el score, su
+  corrección cuando se puede escribir sin inventar un dato, y el texto con esas correcciones aplicadas. **No es un
+  detector de IA**: una persona puede dar alto y un modelo puede dar 0.
 - **Diseños**: PNG, JPG o WEBP (de a hasta 30, 20 MB cada uno), arrastrados o elegidos. El server los pasa al kit
   (`checkImages`) y la página muestra un tile de Imágenes: cada diseño con su miniatura y su score, y la región de cada
   hallazgo marcada sobre el diseño. Con el selector **Marca** (si hay marcas) el análisis usa sus tokens.
@@ -33,6 +37,9 @@ bun dev         # la página en 5177; Vite proxya /api
 Endpoints del motor:
 
 - `GET /api/analyze?url=` una página o un reporte por URL.
+- `POST /api/text` JSON `{ "text": "…", "name": "post.md" }`. Llama `checkText` y `fixPack` y devuelve el pack. No guarda
+  ni loguea el texto. Sin `checkText` en el kit responde 501 (hace falta `@wefaber/slop` v0.7.0). 12 pedidos por minuto
+  por IP.
 - `POST /api/image` multipart, campo `files` (uno o más PNG/JPG/WEBP, hasta 30, 20 MB cada uno) y campo opcional
   `brand`. Escribe los archivos en un temp dir, llama `checkImages({ root, brand })` y `fixPack`, borra el temp dir y
   devuelve el pack. Sin `checkImages` en el kit responde 501 (hace falta `@wefaber/slop` v0.5.0).
@@ -53,10 +60,10 @@ En producción el server importa `@wefaber/slop` de `node_modules`; para trabaja
 ## Pantalla
 
 Un reporte se lee por secciones con índice fijo a la izquierda (o chips arriba en el teléfono): **Resumen** (score,
-veredicto, categorías en `ChartCard`/`CategoryBar` y el menú **Exportar**), **Imágenes** en reportes de diseños, **Tells**
-(filtros por severidad, búsqueda y tabla) y **Tarea para un agente**. La evidencia de cada tell (la línea exacta o la
+veredicto, categorías en `ChartCard`/`CategoryBar` y el menú **Exportar**), **Imágenes** en reportes de diseños, **Texto corregido** en
+reportes de textos, **Tells** (filtros por severidad, búsqueda y tabla) y **Tarea para un agente**. La evidencia de cada tell (la línea exacta o la
 región marcada sobre el diseño) se abre en un `Dock` a la derecha; Esc lo cierra. La sección queda en la URL
-(`#resumen`, `#tells`, `#tarea`, `#imagenes`). Ver [DESIGN.md](DESIGN.md).
+(`#resumen`, `#tells`, `#tarea`, `#imagenes`, `#texto`). Ver [DESIGN.md](DESIGN.md).
 
 ## Historial
 
@@ -81,6 +88,11 @@ El ejemplo que abre "Ver ejemplo" es un reporte real de `faku-org/hello-faku` (`
 Un reporte de diseños lleva `subject: "image"`, `images` (`file`, `width`, `height`, `score`, `tells`, y `thumbnail`
 como `data:image/...`) y, en cada evidencia, `line: 0` y una `region` normalizada `{ x, y, w, h }` (0..1). Una
 miniatura que no sea `data:image/` se descarta; un diseño malformado se descarta sin tirar el reporte.
+
+Un reporte de un texto lleva `subject: "text"`, `texts` (`file`, `score`, `tells`, `metrics` y `fixed`, el texto corregido)
+y `limits`, la frase que dice qué no prueba el score. Desde `@wefaber/slop` v0.7.0 cada tell, evidencia y tarea lleva
+`weight`, su parte del score en % (las tareas suman 100), y en los textos `correction` `{ start, end, before, after }`.
+Media corrección o un peso fuera de 0..100 se descarta; el hallazgo queda.
 
 ## Scripts
 

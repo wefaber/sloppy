@@ -223,3 +223,53 @@ describe('image reports', () => {
     expect(code).not.toContain('Imágenes')
   })
 })
+
+describe('text reports', () => {
+  const text = parsePack(
+    JSON.parse(
+      readFileSync(
+        new URL('../lib/fixtures/text-pack.json', import.meta.url),
+        'utf8',
+      ),
+    ),
+  )
+  const at = (section: 'resumen' | 'texto' | 'tells' | 'tarea') =>
+    renderToStaticMarkup(<ReportView pack={text} initialSection={section} />)
+
+  test('says what the score measures and never that a person or a model wrote it', () => {
+    const summary = at('resumen')
+    expect(summary).toContain('0 es escritura concreta')
+    expect(summary).toContain('No prueba quién lo escribió')
+    expect(summary).not.toContain('hecho por humanos')
+    expect(summary).toContain('Frases hechas')
+  })
+
+  test('shows the corrected text and how many findings it covers', () => {
+    const fixed = at('texto')
+    expect(fixed).toContain('3 de 8 hallazgos ya corregidos')
+    expect(fixed).toContain('Buscar trabajo es más que')
+    expect(fixed).not.toContain('En conclusión')
+  })
+
+  test('the weight goes in the table, the task and the evidence', () => {
+    expect(at('tells')).toContain('Peso en el score')
+    expect(at('tells')).toContain('17,2%')
+    const task = at('tarea')
+    expect(task).toContain('10,4% del score')
+    expect(task).toMatch(/<del[^>]*>Es importante destacar que un<\/del>/)
+    const tell = text.tells.find((entry) => entry.rule === 'phrasing/signpost')!
+    const dock = renderToStaticMarkup(
+      <TellDock pack={text} tell={tell} onClose={() => {}} />,
+    )
+    expect(dock).toContain('whitespace-pre-wrap')
+    expect(dock).toMatch(/<ins[^>]*>Un<\/ins>/)
+  })
+
+  test('a report without weights keeps the old column, and no corrected text', () => {
+    const code = renderToStaticMarkup(
+      <ReportView pack={pack} initialSection="tells" />,
+    )
+    expect(code).not.toContain('Peso en el score')
+    expect(code).not.toContain('Texto corregido')
+  })
+})

@@ -8,10 +8,13 @@ import { SourcePanel } from '@/components/SourcePanel'
 import {
   imageError,
   readReportFile,
+  readTextFile,
   reportError,
   requestBrands,
   requestImagePack,
   requestPack,
+  requestTextPack,
+  textError,
 } from '@/lib/client'
 import {
   loadHistory,
@@ -25,7 +28,7 @@ import type { HistoryEntry } from '@/lib/history-types'
 import { parsePack } from '@/lib/pack'
 import { resolveReportUrl, searchFor, urlFromSearch } from '@/lib/source'
 import { ICON } from '@/lib/styles'
-import { planUpload, type UploadPlan } from '@/lib/upload'
+import { planUpload, textName, type UploadPlan } from '@/lib/upload'
 
 const THEME_KEY = 'slop-report:theme'
 /** The bundled examples: they open, they are not remembered. Root-relative, so they are read as paths, not hosts. */
@@ -170,7 +173,35 @@ export default function App() {
     [commit, show],
   )
 
-  /** One entry point for a drop or a choice: a report opens, designs are analyzed, anything else says why not. */
+  /** A text goes to the server too, and only its report is kept, here in the browser. */
+  const openText = useCallback(
+    async (name: string, read: () => Promise<string>) => {
+      setBusy(true)
+      setBusySource(null)
+      setError(null)
+      try {
+        const entry = makeEntry(
+          name,
+          'file',
+          parsePack(await requestTextPack(name, await read())),
+        )
+        commit(record(historyRef.current, entry))
+        show(entry)
+      } catch (cause) {
+        setError(textError(cause))
+      } finally {
+        setBusy(false)
+      }
+    },
+    [commit, show],
+  )
+
+  const pasteText = useCallback(
+    (text: string) => openText(textName(text), () => Promise.resolve(text)),
+    [openText],
+  )
+
+  /** One entry point for a drop or a choice: a report opens, a text or designs are analyzed, anything else says why not. */
   const openFiles = useCallback(
     (files: File[], brand: string) => {
       const plan: UploadPlan<File> = planUpload(files)
@@ -179,9 +210,11 @@ export default function App() {
         return
       }
       if (plan.kind === 'report') return openFile(plan.file)
+      if (plan.kind === 'text')
+        return openText(plan.file.name, () => readTextFile(plan.file))
       return openImages(plan.files, brand)
     },
-    [openFile, openImages],
+    [openFile, openImages, openText],
   )
 
   const sample = useCallback(() => open(SAMPLES[0]), [open])
@@ -261,6 +294,7 @@ export default function App() {
             <SourcePanel
               onFiles={openFiles}
               onUrl={open}
+              onText={pasteText}
               onSample={sample}
               onSampleImage={sampleImage}
               brands={brands}
@@ -289,7 +323,8 @@ export default function App() {
           <p className="max-w-[90ch]">
             El análisis corre en este proceso con{' '}
             <code className="font-mono">@wefaber/slop</code>: una página se lee
-            como la sirve el servidor y un reporte como lo escribió el build. El
+            como la sirve el servidor y un reporte como lo escribió el build. Un
+            texto pasa por el servidor para analizarse y no se guarda ahí. El
             historial queda sólo en este navegador.
           </p>
         </div>

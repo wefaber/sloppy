@@ -3,6 +3,7 @@ import type { IconComponent } from 'runeicons-react'
 import {
   ChartBar,
   ClipboardList,
+  FileText,
   LayoutGrid,
   ListFilter,
 } from 'runeicons-react'
@@ -20,20 +21,33 @@ import { ImageGrid } from '@/components/ImageGrid'
 import { Resumen } from '@/components/Resumen'
 import { TellDock } from '@/components/TellDock'
 import { TellsSection } from '@/components/TellsSection'
+import { TextFixed } from '@/components/TextFixed'
 import { tellsOn } from '@/lib/report'
 import type { SlopFixPack, SlopTell } from '@/lib/pack-types'
 
-export type ReportSection = 'resumen' | 'imagenes' | 'tells' | 'tarea'
-
 const DOCK_WIDTH = 460
-const SECTION_IDS: ReportSection[] = ['resumen', 'imagenes', 'tells', 'tarea']
+const SECTION_IDS = [
+  'resumen',
+  'imagenes',
+  'texto',
+  'tells',
+  'tarea',
+] as const
+export type ReportSection = (typeof SECTION_IDS)[number]
 
-const sectionFromHash = (isImage: boolean): ReportSection | null => {
+/** Some sections exist only for one kind of report: a link to one of them opens the summary on the others. */
+const hasSection = (pack: SlopFixPack, id: ReportSection) =>
+  id === 'imagenes'
+    ? pack.subject === 'image'
+    : id === 'texto'
+      ? pack.texts?.some((text) => text.fixed !== undefined) === true
+      : true
+
+const sectionFromHash = (pack: SlopFixPack): ReportSection | null => {
   if (typeof window === 'undefined') return null
   const hash = window.location.hash.slice(1) as ReportSection
   if (!SECTION_IDS.includes(hash)) return null
-  if (hash === 'imagenes' && !isImage) return null
-  return hash
+  return hasSection(pack, hash) ? hash : null
 }
 
 interface SectionEntry {
@@ -55,9 +69,9 @@ export function ReportView({
 }) {
   const isImage = pack.subject === 'image'
   const [section, setSection] = useState<ReportSection>(() => {
-    if (initialSection && (initialSection !== 'imagenes' || isImage))
+    if (initialSection && hasSection(pack, initialSection))
       return initialSection
-    return sectionFromHash(isImage) ?? 'resumen'
+    return sectionFromHash(pack) ?? 'resumen'
   })
   const [image, setImage] = useState<string | null>(initialImage)
   const [selectedTell, setSelectedTell] = useState<SlopTell | null>(null)
@@ -74,12 +88,12 @@ export function ReportView({
 
   useEffect(() => {
     const onHash = () => {
-      const next = sectionFromHash(isImage)
+      const next = sectionFromHash(pack)
       if (next) setSection(next)
     }
     window.addEventListener('hashchange', onHash)
     return () => window.removeEventListener('hashchange', onHash)
-  }, [isImage])
+  }, [pack])
 
   const dockOpen = Boolean(selectedTell)
   useEffect(() => {
@@ -108,6 +122,15 @@ export function ReportView({
             label: 'Imágenes',
             icon: LayoutGrid,
             badge: pack.images?.length,
+          },
+        ]
+      : []),
+    ...(hasSection(pack, 'texto')
+      ? [
+          {
+            id: 'texto' as const,
+            label: 'Texto corregido',
+            icon: FileText,
           },
         ]
       : []),
@@ -234,6 +257,11 @@ export function ReportView({
                     selected={image}
                     onSelect={selectImage}
                   />
+                </Tile>
+              ) : null}
+              {section === 'texto' ? (
+                <Tile title="Texto corregido">
+                  <TextFixed pack={pack} />
                 </Tile>
               ) : null}
               {section === 'tells' ? (

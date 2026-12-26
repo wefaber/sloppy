@@ -41,7 +41,9 @@ describe('exports', () => {
 
   test('the CSV has one row per task and quotes what needs it', () => {
     const lines = tasksCsv(pack).trimEnd().split('\n')
-    expect(lines[0]).toBe('id,rule,severity,file,line,excerpt,fix')
+    expect(lines[0]).toBe(
+      'id,rule,severity,file,line,excerpt,fix,weight,correction',
+    )
     expect(lines.length).toBeGreaterThanOrEqual(1 + 1)
     const tricky = tasksCsv({
       ...pack,
@@ -98,5 +100,32 @@ describe('image findings have no line', () => {
     const line = tasksCsv(pack).trimEnd().split('\n')[1]?.split(',')[4]
     expect(line).toMatch(/^\d+$/)
     expect(line).not.toBe('0')
+  })
+})
+
+describe('text reports', () => {
+  const text = parsePack(
+    JSON.parse(
+      readFileSync(
+        new URL('./fixtures/text-pack.json', import.meta.url),
+        'utf8',
+      ),
+    ),
+  )
+
+  test('the brief says what the score is not, the weights and the corrections', () => {
+    const brief = briefMarkdown(text)
+    expect(brief).toContain('scored this text')
+    expect(brief).toContain('not proof that a model wrote')
+    expect(brief).toContain('17.2% of the score')
+    expect(brief).toContain('"En conclusión, el" -> "El"')
+  })
+
+  test('the CSV carries the weight and the correction of each task', () => {
+    const row = tasksCsv(text)
+      .split('\n')
+      .find((line) => line.includes('phrasing/signpost'))
+    expect(row).toContain(',10.4,')
+    expect(row).toContain('Es importante destacar que un')
   })
 })

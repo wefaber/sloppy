@@ -4,9 +4,12 @@ import { verdictClass } from '@/lib/pack'
 export function ScoreRing({
   score,
   verdict,
+  scale = '0 es hecho por humanos, 100 es todo slop',
 }: {
   score: number
   verdict: string
+  /** What the two ends of the score mean for this kind of report. */
+  scale?: string
 }) {
   const radius = 52
   const circumference = 2 * Math.PI * radius
@@ -64,9 +67,7 @@ export function ScoreRing({
         >
           {verdict}
         </p>
-        <p className="max-w-[28ch] text-body text-muted">
-          de 100 · 0 es hecho por humanos, 100 es todo slop
-        </p>
+        <p className="max-w-[28ch] text-body text-muted">de 100 · {scale}</p>
       </div>
     </div>
   )
