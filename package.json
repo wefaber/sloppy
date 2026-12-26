@@ -1,7 +1,7 @@
 {
   "name": "sloppy",
   "private": true,
-  "version": "0.4.1",
+  "version": "0.5.0",
   "type": "module",
   "scripts": {
     "dev": "bun --bun vite",
@@ -20,7 +20,7 @@
     "@fontsource-variable/archivo": "^5.3.1",
     "@fontsource-variable/geist": "^5.3.1",
     "@fontsource-variable/geist-mono": "^5.3.1",
-    "@wefaber/slop": "^0.6.1",
+    "@wefaber/slop": "^0.7.0",
     "@wefaber/tokens": "^0.3.0",
     "@wefaber/ui": "^0.7.0",
     "animejs": "^5.0.0",

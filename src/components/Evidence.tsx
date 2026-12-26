@@ -1,7 +1,8 @@
 import { locate, isWholeCanvas } from '@/lib/report'
-import { pct } from '@/lib/pack'
+import { pct, weightLabel } from '@/lib/pack'
 import { SEVERITY_BORDER } from '@/lib/severity'
 import type { SlopEvidence, SlopImage, SlopSeverity } from '@/lib/pack-types'
+import { Correction } from './Correction'
 import { ShowMore } from './ShowMore'
 import { usePaged } from '@/lib/usePaged'
 
@@ -15,10 +16,13 @@ export function Evidence({
   evidence,
   images = [],
   severity = 'low',
+  prose = false,
 }: {
   evidence: SlopEvidence[]
   images?: SlopImage[]
   severity?: SlopSeverity
+  /** A text wraps: a paragraph is one line of the file and would scroll for a mile. */
+  prose?: boolean
 }) {
   const paged = usePaged(evidence, STEP)
   if (evidence.length === 0)
@@ -29,7 +33,7 @@ export function Evidence({
     )
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-3">
-      {paged.visible.map((item) =>
+      {paged.visible.map((item, index) =>
         item.line === 0 ? (
           <ImageEvidence
             key={`${item.file}:${item.excerpt}`}
@@ -38,11 +42,27 @@ export function Evidence({
             severity={severity}
           />
         ) : (
-          <div key={`${item.file}:${item.line}`} className="min-w-0">
-            <p className="mb-1 font-mono text-meta text-muted">
+          // a line of prose can hold two findings of the same rule: file and line are not a key
+          <div
+            key={`${item.file}:${item.line}:${index}`}
+            className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-1"
+          >
+            <p className="font-mono text-meta break-words text-muted">
               {locate(item.file, item.line)}
+              {item.weight === undefined
+                ? null
+                : ` · ${weightLabel(item.weight)} del score`}
             </p>
-            <pre className="overflow-x-auto rounded-control border border-border bg-surface-2 p-3 font-mono text-meta leading-6">
+            {item.correction ? (
+              <Correction correction={item.correction} />
+            ) : null}
+            <pre
+              className={`rounded-control border border-border bg-surface-2 p-3 font-mono text-meta leading-6 ${
+                prose
+                  ? 'max-h-64 overflow-y-auto break-words whitespace-pre-wrap'
+                  : 'overflow-x-auto'
+              }`}
+            >
               <code>
                 {(
                   item.context ?? [{ line: item.line, text: item.excerpt }]

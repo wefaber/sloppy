@@ -6,6 +6,7 @@ import {
   pct,
   verdictClass,
   verdictOf,
+  weightLabel,
 } from './pack.ts'
 import { locate, tasksOn, tellsOn } from './report.ts'
 
@@ -224,5 +225,49 @@ describe('image packs', () => {
       'imagery/stock-photo',
     ])
     expect(tasksOn(parsed, 'linkedin-banner.png')).toHaveLength(2)
+  })
+})
+
+describe('text reports', () => {
+  const raw = JSON.parse(
+    readFileSync(new URL('./fixtures/text-pack.json', import.meta.url), 'utf8'),
+  ) as Record<string, unknown>
+  const text = parsePack(raw)
+
+  test('keeps the texts, the limits, the weights and the corrections', () => {
+    expect(text.subject).toBe('text')
+    expect(text.limits).toContain('not proof')
+    expect(text.texts?.[0]?.fixed).toContain('Buscar trabajo')
+    expect(text.texts?.[0]?.metrics?.words).toBeGreaterThan(0)
+    const total = text.task.tasks.reduce(
+      (sum, task) => sum + (task.weight ?? 0),
+      0,
+    )
+    expect(total).toBeCloseTo(100, 5)
+    expect(
+      text.task.tasks.find((task) => task.rule === 'phrasing/signpost')
+        ?.correction,
+    ).toMatchObject({ before: 'Es importante destacar que un', after: 'Un' })
+  })
+
+  test('drops half a correction and a weight that is not a percentage, never the finding', () => {
+    const broken = structuredClone(raw) as {
+      texts: unknown[]
+      task: { tasks: Record<string, unknown>[] }
+    }
+    const count = broken.task.tasks.length
+    broken.task.tasks[0]!.weight = 400
+    broken.task.tasks[0]!.correction = { before: 'a' }
+    broken.texts.push(null, { file: '' })
+    const cleaned = parsePack(broken)
+    expect(cleaned.task.tasks.length).toBe(count)
+    expect(cleaned.task.tasks[0]).not.toHaveProperty('weight')
+    expect(cleaned.task.tasks[0]).not.toHaveProperty('correction')
+    expect(cleaned.texts?.length).toBe(1)
+  })
+
+  test('a weight reads with a decimal comma', () => {
+    expect(weightLabel(17.2)).toBe('17,2%')
+    expect(weightLabel(100)).toBe('100%')
   })
 })

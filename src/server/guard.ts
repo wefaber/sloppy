@@ -50,6 +50,28 @@ export function publicError(error: unknown): SafeError {
   return new SafeError('No se pudo leer la página.', 502)
 }
 
+/** A JSON object from a request body, read up to `max` bytes. Anything else is refused with a reason. */
+export async function readJson(
+  request: Request,
+  max: number,
+): Promise<Record<string, unknown>> {
+  if (Number(request.headers.get('content-length') ?? 0) > max)
+    throw new SafeError('El envío es demasiado grande.', 413)
+  let value: unknown
+  try {
+    const raw = await request.text()
+    if (Buffer.byteLength(raw) > max)
+      throw new SafeError('El envío es demasiado grande.', 413)
+    value = JSON.parse(raw)
+  } catch (error) {
+    if (error instanceof SafeError) throw error
+    throw new SafeError('El envío no es un JSON.', 400)
+  }
+  if (typeof value !== 'object' || value === null || Array.isArray(value))
+    throw new SafeError('El envío no es un objeto JSON.', 400)
+  return value as Record<string, unknown>
+}
+
 /** At most `limit` requests per `windowMs` for one key. Memory is bounded: old keys are dropped. */
 export class RateLimiter {
   private readonly hits = new Map<string, number[]>()

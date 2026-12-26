@@ -1,11 +1,15 @@
 import type {
   SlopCategory,
   SlopCategoryShare,
+  SlopCorrection,
   SlopEvidence,
   SlopFixPack,
   SlopImage,
   SlopRegion,
+  SlopFixTask,
   SlopTell,
+  SlopText,
+  SlopTextMetrics,
 } from '@/lib/pack-types'
 
 /** Reads the report contract: cleans what is unsafe, explains what is missing, and translates the old scale. */
@@ -28,10 +32,37 @@ function cleanRegion(value: unknown): SlopRegion | undefined {
   return { x: x as number, y: y as number, w: w as number, h: h as number }
 }
 
+/** A replacement with its four fields, or nothing: half a correction would put a wrong text on screen. */
+function cleanCorrection(value: unknown): SlopCorrection | undefined {
+  if (!isRecord(value)) return undefined
+  const { start, end, before, after } = value
+  if (typeof start !== 'number' || typeof end !== 'number') return undefined
+  if (typeof before !== 'string' || typeof after !== 'string') return undefined
+  return { start, end, before, after }
+}
+
+/** A weight is a percentage of the score; anything else is dropped, the finding stays. */
+const cleanWeight = (value: unknown): number | undefined =>
+  typeof value === 'number' && value >= 0 && value <= 100 ? value : undefined
+
+/** The two optional fields of a finding, checked: `raw` with only the valid ones. */
+function withDetail(raw: Record<string, unknown>): Record<string, unknown> {
+  const item: Record<string, unknown> = { ...raw }
+  delete item.weight
+  delete item.correction
+  const weight = cleanWeight(raw.weight)
+  const correction = cleanCorrection(raw.correction)
+  return {
+    ...item,
+    ...(weight === undefined ? {} : { weight }),
+    ...(correction ? { correction } : {}),
+  }
+}
+
 function cleanEvidence(value: unknown): SlopEvidence[] {
   if (!Array.isArray(value)) return []
   return value.filter(isRecord).map((raw) => {
-    const item: Record<string, unknown> = { ...raw }
+    const item = withDetail(raw)
     delete item.region
     const region = cleanRegion(raw.region)
     return (region ? { ...item, region } : item) as unknown as SlopEvidence
@@ -67,6 +98,45 @@ function cleanImage(value: unknown): SlopImage | null {
     ...(thumbnail ? { thumbnail } : {}),
   }
 }
+
+const METRICS = ['words', 'sentences', 'sentenceWords', 'rhythm'] as const
+
+function cleanMetrics(value: unknown): SlopTextMetrics | undefined {
+  if (!isRecord(value)) return undefined
+  if (!METRICS.every((key) => Number.isFinite(value[key]))) return undefined
+  const [words, sentences, sentenceWords, rhythm] = METRICS.map(
+    (key) => value[key] as number,
+  ) as [number, number, number, number]
+  return {
+    words,
+    sentences,
+    sentenceWords,
+    rhythm,
+    ...(inUnit(value.repeated) ? { repeated: value.repeated as number } : {}),
+  }
+}
+
+/** One text of a text report. A malformed entry is dropped, never the whole report. */
+function cleanText(value: unknown): SlopText | null {
+  if (!isRecord(value)) return null
+  if (typeof value.file !== 'string' || value.file === '') return null
+  if (typeof value.score !== 'number' || !Number.isFinite(value.score))
+    return null
+  const metrics = cleanMetrics(value.metrics)
+  return {
+    file: value.file,
+    score: value.score,
+    tells: Array.isArray(value.tells)
+      ? value.tells.filter((tell): tell is string => typeof tell === 'string')
+      : [],
+    ...(metrics ? { metrics } : {}),
+    ...(typeof value.fixed === 'string' ? { fixed: value.fixed } : {}),
+  }
+}
+
+/** A weight as the kit writes it: 0..100 with one decimal, with the decimal comma of the page. */
+export const weightLabel = (weight: number) =>
+  `${weight.toLocaleString('es-UY', { maximumFractionDigits: 1 })}%`
 
 export const pct = (share: number) =>
   `${Math.round(Math.max(0, Math.min(1, share)) * 100)}%`
@@ -162,7 +232,7 @@ export function parsePack(value: unknown): SlopFixPack {
     if (typeof raw.count !== 'number')
       throw new Error(`El tell ${raw.rule} no tiene count.`)
     return {
-      ...raw,
+      ...withDetail(raw),
       count: raw.count,
       share: typeof raw.share === 'number' ? raw.share : 0,
       files: Array.isArray(raw.files) ? (raw.files as string[]) : [],
@@ -172,11 +242,16 @@ export function parsePack(value: unknown): SlopFixPack {
 
   const pack = value as unknown as SlopFixPack
   const subject =
-    value.subject === 'image' || value.subject === 'code'
+    value.subject === 'image' ||
+    value.subject === 'code' ||
+    value.subject === 'text'
       ? value.subject
       : undefined
   const images = Array.isArray(value.images)
     ? value.images.map(cleanImage).filter((image) => image !== null)
+    : undefined
+  const texts = Array.isArray(value.texts)
+    ? value.texts.map(cleanText).filter((text) => text !== null)
     : undefined
   return normalizeScale({
     ...pack,
@@ -186,11 +261,15 @@ export function parsePack(value: unknown): SlopFixPack {
       goal: pack.task.goal ?? '',
       rules: Array.isArray(pack.task.rules) ? pack.task.rules : [],
       done: pack.task.done ?? '',
-      tasks: pack.task.tasks,
+      tasks: (pack.task.tasks as unknown[])
+        .filter(isRecord)
+        .map((task) => withDetail(task) as unknown as SlopFixTask),
     },
     dismissed: typeof pack.dismissed === 'number' ? pack.dismissed : 0,
     verified: pack.verified === true,
     ...(subject ? { subject } : {}),
     ...(images ? { images } : {}),
+    ...(texts ? { texts } : {}),
+    limits: typeof value.limits === 'string' ? value.limits : undefined,
   })
 }

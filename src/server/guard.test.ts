@@ -7,7 +7,35 @@ import {
   clientKey,
   parseTarget,
   publicError,
+  readJson,
 } from './guard.ts'
+
+describe('readJson', () => {
+  const post = (body: string) =>
+    new Request('http://localhost/api/text', { method: 'POST', body })
+  const status = async (body: string, max = 100) => {
+    try {
+      await readJson(post(body), max)
+      return 200
+    } catch (error) {
+      return error instanceof SafeError ? error.status : 0
+    }
+  }
+
+  test('reads an object and refuses anything else', async () => {
+    expect(await readJson(post('{"text":"hola"}'), 100)).toEqual({
+      text: 'hola',
+    })
+    expect(await status('hola')).toBe(400)
+    expect(await status('[1]')).toBe(400)
+    expect(await status('null')).toBe(400)
+  })
+
+  test('a body over the limit is refused, in bytes and not in characters', async () => {
+    expect(await status(JSON.stringify({ text: 'a'.repeat(200) }))).toBe(413)
+    expect(await status(JSON.stringify({ text: 'ñ'.repeat(60) }))).toBe(413)
+  })
+})
 
 describe('parseTarget', () => {
   test('adds https to what a person types', () => {

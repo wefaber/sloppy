@@ -1,9 +1,11 @@
 import { isPackUrl } from '@/lib/source'
+import { textIssue } from '@/lib/upload'
 
 /** Everything the page asks of the network or of a dropped file lives here, away from the components. */
 
 const LOAD_TIMEOUT = 15_000
 const ANALYZE_TIMEOUT = 60_000
+const TEXT_TIMEOUT = 30_000
 const UPLOAD_TIMEOUT = 180_000
 
 const readError = (error: unknown) =>
@@ -19,6 +21,13 @@ const uploadError = (error: unknown) =>
     : error instanceof Error
       ? error.message
       : 'No se pudo analizar las imágenes.'
+
+export const textError = (error: unknown) =>
+  error instanceof TypeError
+    ? 'No se pudo enviar el texto: el servidor no responde.'
+    : error instanceof Error
+      ? error.message
+      : 'No se pudo analizar el texto.'
 
 export const reportError = (error: unknown) => readError(error)
 export const imageError = (error: unknown) => uploadError(error)
@@ -66,6 +75,26 @@ export async function requestImagePack(files: File[], brand: string) {
     method: 'POST',
     body: form,
     signal: AbortSignal.timeout(UPLOAD_TIMEOUT),
+  })
+  if (!response.ok) throw new Error(await serverError(response))
+  return response.json() as Promise<unknown>
+}
+
+/** A `.md` or `.txt` as text, with the problem said before anything is sent. */
+export async function readTextFile(file: File): Promise<string> {
+  const text = await file.text()
+  const issue = textIssue(text)
+  if (issue) throw new Error(issue)
+  return text
+}
+
+/** A text goes to the server, which runs the kit over it and keeps nothing. */
+export async function requestTextPack(name: string, text: string) {
+  const response = await fetch('/api/text', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ name, text }),
+    signal: AbortSignal.timeout(TEXT_TIMEOUT),
   })
   if (!response.ok) throw new Error(await serverError(response))
   return response.json() as Promise<unknown>

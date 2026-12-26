@@ -53,12 +53,14 @@ export function TellsSection({
         <p className="text-body text-text">
           {image
             ? 'Ningún tell en este diseño.'
-            : 'Ningún tell: el build está limpio.'}
+            : 'Ningún tell: no hay nada para corregir.'}
         </p>
         <p className="mt-1 text-meta">
           {image
             ? 'Elegí otro diseño con Ver todas.'
-            : 'No hay nada para corregir en este reporte.'}
+            : pack.subject === 'text'
+              ? 'Ninguna señal de escritura genérica. No dice si el texto es bueno ni quién lo escribió.'
+              : 'El reporte pasó todas las reglas del kit.'}
         </p>
       </EmptyState>
     )
