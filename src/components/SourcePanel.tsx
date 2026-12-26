@@ -28,6 +28,7 @@ export function SourcePanel({
   onSampleImage,
   brands = [],
   error,
+  textError = null,
   onDismissError,
   busy = false,
 }: {
@@ -39,6 +40,8 @@ export function SourcePanel({
   /** Brand names from `/api/brands`. Empty (or not loaded) hides the selector. */
   brands?: string[]
   error: string | null
+  /** An error about the pasted text: it shows under that field, not under the URL. */
+  textError?: string | null
   onDismissError?: () => void
   busy?: boolean
 }) {
@@ -152,7 +155,12 @@ export function SourcePanel({
           </div>
         </form>
 
-        <TextForm onText={onText} busy={busy} />
+        <TextForm
+          onText={onText}
+          error={textError}
+          onDismissError={onDismissError}
+          busy={busy}
+        />
 
         <div className="flex flex-wrap items-center gap-2">
           <input

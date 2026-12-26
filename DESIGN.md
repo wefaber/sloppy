@@ -82,7 +82,7 @@ izquierda mientras el dock está abierto.
 
 - **Vacío**: tile **Analizar** centrado, con el campo de URL y su etiqueta, validación mientras se escribe y al salir
   del campo, y un resumen vivo que dice qué falta ("Falta la URL o el archivo."). Después, el campo **Texto** con
-  **Analizar texto**: cuenta los caracteres y dice si es corto o largo antes de enviarlo. Debajo, las acciones (Abrir archivo,
+  **Analizar texto** (secundario: el primario de la pantalla es **Analizar**): cuenta los caracteres y dice si es corto o largo antes de enviarlo. Debajo, las acciones (Abrir archivo,
   Ver ejemplo, Ver ejemplo de diseño), la caja punteada de arrastre (con el botón como alternativa de teclado) y el
   selector de **Marca** cuando hay marcas. El pie dice dónde corre el análisis y que el historial queda en el navegador.
 - **Leyendo**: el botón dice "Analizando…" y el formulario queda `aria-busy`; el envío no se deshabilita, se ignora

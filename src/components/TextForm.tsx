@@ -9,13 +9,19 @@ const count = (value: number) => value.toLocaleString('es-UY')
 /** Prose to analyze, pasted: Markdown or plain text. The problem is said before the text leaves the page. */
 export function TextForm({
   onText,
+  error = null,
+  onDismissError,
   busy = false,
 }: {
   onText: (text: string) => void
+  /** What the server answered to the last text, said next to the field it is about. */
+  error?: string | null
+  onDismissError?: () => void
   busy?: boolean
 }) {
   const [text, setText] = useState('')
   const [issue, setIssue] = useState<string | null>(null)
+  const problem = issue ?? error
 
   const submit = (event: FormEvent) => {
     event.preventDefault()
@@ -45,17 +51,18 @@ export function TextForm({
         value={text}
         onChange={(event) => {
           setText(event.target.value)
+          if (error) onDismissError?.()
           if (issue) setIssue(textIssue(event.target.value))
         }}
         placeholder="Pegá un post, una guía o un artículo, en español o en inglés."
-        invalid={Boolean(issue)}
+        invalid={Boolean(problem)}
         aria-describedby="text-summary"
       />
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <div id="text-summary" aria-live="polite" className="min-w-0 flex-1">
-          {issue ? (
+          {problem ? (
             <p className="text-body text-danger" role="alert">
-              {issue}
+              {problem}
             </p>
           ) : (
             <p className="text-meta text-muted tabular-nums">
@@ -65,7 +72,7 @@ export function TextForm({
             </p>
           )}
         </div>
-        <Button type="submit" variant="primary">
+        <Button type="submit">
           <Glyph icon={FileText} />
           {busy ? 'Analizando…' : 'Analizar texto'}
         </Button>

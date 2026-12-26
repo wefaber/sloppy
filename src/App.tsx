@@ -53,6 +53,7 @@ export default function App() {
     loadHistory(globalThis.localStorage),
   )
   const [error, setError] = useState<string | null>(null)
+  const [pasteError, setPasteError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [busySource, setBusySource] = useState<string | null>(null)
   const historyRef = useRef(history)
@@ -175,10 +176,15 @@ export default function App() {
 
   /** A text goes to the server too, and only its report is kept, here in the browser. */
   const openText = useCallback(
-    async (name: string, read: () => Promise<string>) => {
+    async (
+      name: string,
+      read: () => Promise<string>,
+      fail: (message: string) => void,
+    ) => {
       setBusy(true)
       setBusySource(null)
       setError(null)
+      setPasteError(null)
       try {
         const entry = makeEntry(
           name,
@@ -188,7 +194,7 @@ export default function App() {
         commit(record(historyRef.current, entry))
         show(entry)
       } catch (cause) {
-        setError(textError(cause))
+        fail(textError(cause))
       } finally {
         setBusy(false)
       }
@@ -197,7 +203,8 @@ export default function App() {
   )
 
   const pasteText = useCallback(
-    (text: string) => openText(textName(text), () => Promise.resolve(text)),
+    (text: string) =>
+      openText(textName(text), () => Promise.resolve(text), setPasteError),
     [openText],
   )
 
@@ -211,7 +218,7 @@ export default function App() {
       }
       if (plan.kind === 'report') return openFile(plan.file)
       if (plan.kind === 'text')
-        return openText(plan.file.name, () => readTextFile(plan.file))
+        return openText(plan.file.name, () => readTextFile(plan.file), setError)
       return openImages(plan.files, brand)
     },
     [openFile, openImages, openText],
@@ -299,7 +306,11 @@ export default function App() {
               onSampleImage={sampleImage}
               brands={brands}
               error={error}
-              onDismissError={() => setError(null)}
+              textError={pasteError}
+              onDismissError={() => {
+                setError(null)
+                setPasteError(null)
+              }}
               busy={busy}
             />
             <HistoryList
