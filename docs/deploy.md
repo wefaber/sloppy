@@ -22,7 +22,8 @@ por el pipeline (ver "Dependencia pendiente"). Los pasos siguen acá para rehace
    sudo useradd --system --no-create-home --shell /usr/sbin/nologin --gid www-data sloppy
    sudo install -d -o hermes -g www-data -m 0755 /srv/sloppy
    ```
-   `/opt/bun/bun` ya existe. `hermes` ya está en `www-data` (abre el socket para el health check).
+   `/opt/bun/bun` ya existe. El runner corre como `deploy`, que no está en `www-data` y no puede abrir el socket
+   (`0770 sloppy:www-data`): `deploy.sh` espera el socket y el servicio activo, y prueba el HTTP real por nginx.
 2. **Unidad**: copiar `deploy/sloppy@.service` a `/etc/systemd/system/` y `sudo systemctl daemon-reload`.
    `deploy.sh` no la instala: cada vez que cambia en el repo hay que copiarla de nuevo.
    Los sockets viven en `/run/wefaber`, compartida con los demás productos: `root:www-data`, modo `0770`. La crea
