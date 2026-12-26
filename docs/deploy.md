@@ -4,8 +4,8 @@ Push a `main` → `.github/workflows/deploy.yml` (runner self-hosted de wefaber)
 Nunca se despliega a mano: si el workflow falla, se arregla el workflow.
 
 ```
-check -> build -> /srv/sloppy/<slot> -> sloppy@<slot> sano (socket) -> vhost + nginx -t + reload
-      -> loopback (pagina, API, 404 reales) -> /srv/sloppy/current = <slot>
+check -> build -> /srv/sloppy/<slot> -> sloppy@<slot> activo -> vhost + nginx -t + reload
+      -> loopback con reintentos (pagina, API, 404 reales) -> /srv/sloppy/current = <slot>
 ```
 
 El slot anterior queda corriendo: `./deploy/deploy.sh --rollback` vuelve sin reconstruir.
@@ -23,7 +23,7 @@ por el pipeline (ver "Dependencia pendiente"). Los pasos siguen acá para rehace
    sudo install -d -o hermes -g www-data -m 0755 /srv/sloppy
    ```
    `/opt/bun/bun` ya existe. El runner corre como `deploy`, que no está en `www-data` y no puede abrir el socket
-   (`0770 sloppy:www-data`): `deploy.sh` espera el servicio activo y prueba el HTTP real por nginx.
+   (`0770 sloppy:www-data`): `deploy.sh` espera el servicio activo y prueba el HTTP real por nginx, reintentando hasta 20 s.
 2. **Unidad**: copiar `deploy/sloppy@.service` a `/etc/systemd/system/` y `sudo systemctl daemon-reload`.
    `deploy.sh` no la instala: cada vez que cambia en el repo hay que copiarla de nuevo.
    Los sockets viven en `/run/wefaber`, compartida con los demás productos: `root:www-data`, modo `0770`. La crea
